@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% from '_password.html' import password_field %}
+{% block title %}My profile · TypeMaster{% endblock %}
+{% block content %}
+<section class="dashboard profile-workspace">
+  <p class="eyebrow">{{ g.user.role|upper }} WORKSPACE / ACCOUNT SETTINGS</p>
+  <h1>My profile.</h1>
+  <p class="lead">Manage your personal information and keep your account secure.</p>
+  <div class="profile-heading panel">
+    <div class="initial-avatar" aria-hidden="true">{% for word in g.user.name.split()[:2] %}{{ word[0]|upper }}{% endfor %}</div>
+    <div><h2>{{ g.user.nickname or g.user.name }}</h2><p class="muted">{{ g.user.role|capitalize }} · {{ g.user.email }}</p></div>
+  </div>
+  {% for category, message in get_flashed_messages(with_categories=true) %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <div class="profile-grid">
+    <section class="panel profile-panel">
+      <h2>Personal information</h2>
+      <p class="muted">Your full name appears in your class. Your nickname personalizes your dashboard; your bio is private.</p>
+      <form method="post" class="profile-form">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="profile">
+        <label>Full name<input name="name" required minlength="2" maxlength="100" autocomplete="name" value="{{ values.name }}"></label>
+        <label>Nickname (optional)<input name="nickname" maxlength="40" value="{{ values.nickname }}" autocomplete="nickname"></label>
+        <label>About me (optional)<textarea name="bio" rows="4" maxlength="300" data-bio>{{ values.bio }}</textarea></label>
+        <p class="muted password-hint" id="bio-count">Maximum 300 characters.</p>
+        <button class="button" type="submit">Save profile</button>
+      </form>
+    </section>
+    <section class="panel profile-panel">
+      <h2>Change password</h2>
+      <p class="muted">Confirm your current password. Changing it signs you out on all devices.</p>
+      <form method="post" class="profile-form">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="password">
+        {{ password_field('current','Current password','current-password') }}
+        {{ password_field('new','New password','new-password',8) }}
+        <p class="muted password-hint">Use at least 8 characters; choose a unique passphrase.</p>
+        {{ password_field('confirm','Confirm new password','new-password',8) }}
+        <button class="button" type="submit">Change password</button>
+      </form>
+    </section>
+  </div>
+</section>
+{% endblock %}

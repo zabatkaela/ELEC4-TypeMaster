@@ -1,5 +1,27 @@
 {% extends 'base.html' %}{% block title %}Dashboard · TypeMaster{% endblock %}{% block content %}
-<section class="dashboard"><p class="eyebrow">{{ role|upper }} WORKSPACE</p><h1>Welcome, {{ g.user.name }}.</h1>
-<p class="lead">{% if role == 'student' %}Practice your typing and build confidence for school and the workplace.{% else %}Manage your classes and review student typing performance.{% endif %}</p>
-<section class="panel"><h2>Account</h2><p>{{ g.user.email }}</p><p class="notice">Signed in as {{ role }}.</p></section>
-<section class="cards">{% if role == 'student' %}<article><small>AVAILABLE</small><h2>Typing test &amp; practice</h2><p>Choose a level, take a timed test, and review your results.</p><a class="button" href="{{ url_for('typing.page') }}">Start typing →</a></article><article><small>AVAILABLE</small><h2>Progress</h2><p>Personal charts and detailed history.</p><a class="button" href="{{ url_for('progress.page') }}">View progress →</a></article><article><small>AVAILABLE</small><h2>My classes</h2><p>Join a class and compare typing performance.</p><a class="button" href="{{ url_for('classrooms.page') }}">My classes →</a></article>{% else %}<article><small>AVAILABLE</small><h2>Classes</h2><p>Create and manage classes, share class codes and review student performance.</p><a class="button" href="{{ url_for('classrooms.page') }}">Manage classes →</a></article>{% endif %}</section></section>{% endblock %}
+<link rel="stylesheet" href="{{ url_for('static',filename='css/dashboard.css') }}">
+{% macro metric(label,value,unit='') %}<article class="dash-metric"><p>{{ label }}</p><strong>{{ value if value is not none else '—' }}{% if value is not none %} <small>{{ unit }}</small>{% endif %}</strong></article>{% endmacro %}
+<section class="dashboard dash-workspace">
+  <div><p class="eyebrow">{{ role|upper }} WORKSPACE</p><h1>Welcome back, {{ g.user.nickname or g.user.name }}.</h1><p class="lead">{{ 'Build your speed. Improve your accuracy.' if role=='student' else 'Monitor your classes and student performance.' }}</p></div>
+  {% set s=data.summary %}
+  <div class="dash-metrics">
+  {% if role=='student' %}
+    {{ metric('Average speed',s.average_wpm,'WPM') }}{{ metric('Average accuracy',s.average_accuracy,'%') }}{{ metric('Personal best',s.best_wpm,'WPM') }}{{ metric('Completed timed tests',s.tests) }}
+  {% else %}
+    {{ metric('Total classes',s.classes) }}{{ metric('Unique enrolled students',s.students) }}{{ metric('Average speed',s.average_wpm,'WPM') }}{{ metric('Average accuracy',s.average_accuracy,'%') }}
+  {% endif %}
+  </div>
+  <p class="muted dash-note">All recorded timed tests, across difficulties and durations. {% if role=='instructor' %}Only students currently enrolled in your classes; shared students counted once overall.{% else %}Practice attempts are excluded. The Progress page shows up to the latest 100 matching attempts.{% endif %}</p>
+  {% if role=='student' %}
+  <section class="dash-cta"><div><h2>Ready to improve?</h2><p>Take a timed test or practice at your own pace.</p></div><a class="button" href="{{ url_for('typing.page') }}">Start typing →</a></section>
+  <section class="panel"><div class="dash-heading"><h2>Performance overview</h2><a href="{{ url_for('progress.page') }}">View progress →</a></div>{% if s.tests %}<img class="dash-chart" alt="Typing speed history for up to the latest 100 timed tests" src="{{ url_for('progress.chart',metric='wpm') }}">{% else %}<p class="muted">Complete a timed test to see your progress here.</p>{% endif %}</section>
+  <div class="dash-grid">
+    <section class="panel"><div class="dash-heading"><h2>My classes</h2><a href="{{ url_for('classrooms.page') }}">Manage →</a></div>{% for c in data.classes %}<div class="dash-item"><strong>{{ c.name }}</strong><span class="muted">{{ c.instructor }}</span></div>{% else %}<p class="muted">No classes yet. Join one using your instructor's class code.</p>{% endfor %}</section>
+    <section class="panel"><h2>Recent activity</h2>{% for r in data.recent %}<div class="dash-item dash-split"><div><strong>{{ r.level|title }} · {{ r.duration }}s</strong><span class="muted">{{ r.accuracy }}% accuracy</span><span class="muted">{{ r.created_at }} UTC</span></div><strong>{{ r.wpm }} WPM</strong></div>{% else %}<p class="muted">No timed tests completed yet.</p>{% endfor %}</section>
+  </div>
+  {% else %}
+  <section class="panel"><div class="dash-heading"><h2>Class performance overview</h2><a href="{{ url_for('classrooms.page') }}">Manage classes →</a></div><p class="muted">{{ s.tests }} completed timed tests across your enrolled students. Average speed by difficulty (all durations).</p>{% if data.levels %}{% set maximum=data.levels|map(attribute='average_wpm')|max %}{% for r in data.levels %}<div class="dash-bar"><div class="dash-heading"><strong>{{ r.level|title }}</strong><span>{{ r.average_wpm }} WPM · {{ r.tests }} tests</span></div><meter min="0" max="{{ maximum if maximum>0 else 1 }}" value="{{ r.average_wpm }}">{{ r.average_wpm }}</meter></div>{% endfor %}{% else %}<p class="muted">No student typing results yet.</p>{% endif %}</section>
+  <div class="dash-grid"><section class="panel"><div class="dash-heading"><h2>My classes</h2><a href="{{ url_for('classrooms.page') }}">Create or manage →</a></div>{% for c in data.classes %}<div class="dash-item"><strong>{{ c.name }}</strong><span class="muted">{{ c.students }} enrolled · {{ c.average_wpm if c.average_wpm is not none else '—' }} WPM · {{ c.average_accuracy if c.average_accuracy is not none else '—' }}% accuracy</span></div>{% else %}<p class="muted">No classes yet. Create a class to get started.</p>{% endfor %}</section>
+  <section class="panel"><h2>Top performing students</h2><p class="muted">Best beginner 30-second timed result per student.</p>{% for r in data.top %}<div class="dash-item dash-split"><div><strong>{{ loop.index }}. {{ r.name }}</strong><span class="muted">{{ r.accuracy }}% accuracy</span></div><strong>{{ r.wpm }} WPM</strong></div>{% else %}<p class="muted">No qualifying results yet.</p>{% endfor %}<a href="{{ url_for('classrooms.page') }}">View class leaderboards →</a></section></div>
+  {% endif %}
+</section>{% endblock %}

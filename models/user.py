@@ -6,3 +6,6 @@ class User:
     name: str
     email: str
     role: str
+    nickname: str = ""
+    bio: str = ""
+    auth_version: int = 0

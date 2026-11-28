@@ -1,0 +1,131 @@
+{
+  "scope": "Identical Python scoring contracts; not full HTTP or performance tests.",
+  "baseline_passed": 3,
+  "engineered_passed": 9,
+  "total": 9,
+  "cases": [
+    {
+      "case": "Perfect input",
+      "expected": {
+        "wpm": 2.0,
+        "accuracy": 100.0
+      },
+      "baseline": {
+        "wpm": 2.0,
+        "accuracy": 100.0
+      },
+      "engineered": {
+        "wpm": 2.0,
+        "accuracy": 100.0
+      },
+      "baseline_pass": true,
+      "engineered_pass": true
+    },
+    {
+      "case": "Incorrect characters must not inflate WPM",
+      "expected": {
+        "wpm": 1.6,
+        "accuracy": 80.0
+      },
+      "baseline": {
+        "wpm": 2.0,
+        "accuracy": 80.0
+      },
+      "engineered": {
+        "wpm": 1.6,
+        "accuracy": 80.0
+      },
+      "baseline_pass": false,
+      "engineered_pass": true
+    },
+    {
+      "case": "All characters wrong",
+      "expected": {
+        "wpm": 0.0,
+        "accuracy": 0.0
+      },
+      "baseline": {
+        "wpm": 2.0,
+        "accuracy": 0.0
+      },
+      "engineered": {
+        "wpm": 0.0,
+        "accuracy": 0.0
+      },
+      "baseline_pass": false,
+      "engineered_pass": true
+    },
+    {
+      "case": "Empty typed text",
+      "expected": {
+        "wpm": 0.0,
+        "accuracy": 0.0
+      },
+      "baseline": {
+        "wpm": 0.0,
+        "accuracy": 0
+      },
+      "engineered": {
+        "wpm": 0.0,
+        "accuracy": 0.0
+      },
+      "baseline_pass": true,
+      "engineered_pass": true
+    },
+    {
+      "case": "Partial correct text",
+      "expected": {
+        "wpm": 1.2,
+        "accuracy": 100.0
+      },
+      "baseline": {
+        "wpm": 1.2,
+        "accuracy": 100.0
+      },
+      "engineered": {
+        "wpm": 1.2,
+        "accuracy": 100.0
+      },
+      "baseline_pass": true,
+      "engineered_pass": true
+    },
+    {
+      "case": "Zero elapsed time",
+      "expected": "TypingError",
+      "baseline": "ZeroDivisionError",
+      "engineered": "TypingError",
+      "baseline_pass": false,
+      "engineered_pass": true
+    },
+    {
+      "case": "Negative elapsed time",
+      "expected": "TypingError",
+      "baseline": {
+        "wpm": -60.0,
+        "accuracy": 100.0
+      },
+      "engineered": "TypingError",
+      "baseline_pass": false,
+      "engineered_pass": true
+    },
+    {
+      "case": "Non-string typed input",
+      "expected": "TypingError",
+      "baseline": "TypeError",
+      "engineered": "TypingError",
+      "baseline_pass": false,
+      "engineered_pass": true
+    },
+    {
+      "case": "Excessively long input",
+      "expected": "TypingError",
+      "baseline": {
+        "wpm": 82.4,
+        "accuracy": 0.0
+      },
+      "engineered": "TypingError",
+      "baseline_pass": false,
+      "engineered_pass": true
+    }
+  ]
+}

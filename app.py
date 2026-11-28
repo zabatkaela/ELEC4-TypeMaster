@@ -14,6 +14,7 @@ from routes.classrooms import classrooms
 from services.analytics import ProgressAnalytics
 from routes.progress import progress
 from routes.profile import profile
+from routes.evidence import evidence
 
 def create_app(config=None):
     app = Flask(__name__, instance_relative_config=True)
@@ -69,6 +70,7 @@ def create_app(config=None):
     app.register_blueprint(classrooms)
     app.register_blueprint(progress)
     app.register_blueprint(profile)
+    app.register_blueprint(evidence)
     return app
 
 if __name__ == '__main__':

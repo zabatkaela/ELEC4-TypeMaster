@@ -105,3 +105,24 @@ The passage bank has 21 distinct passages (7 per difficulty), defined in Python 
 | Instructor | `sample.instructor01@typemaster.test` | `SampleInstructor01!` |
 
 The remaining sample accounts follow the same pattern, numbered 01–20. Use only the fictional sample dataset on a public demonstration deployment. No CSV import exists in the current submission pipeline, so there is no raw CSV dependency. Run `python -m unittest discover -s tests -v` to verify the new seed and existing features.
+
+## Architecture and engineering comparison (v1.6)
+
+Open `/architecture` or the self-contained [docs/architecture.html](docs/architecture.html). The public evidence page `/compare` displays the original and engineered typing screen images if present in `docs/screenshots/before/` and `docs/screenshots/after/` (desktop/mobile PNG files). Only these four approved image filenames are served, never the baseline Python source. Public hosting is still planned.
+
+Run `python -m scripts.compare` to test both actual scoring functions using the same nine cases. The original function is extracted unchanged from the trusted local baseline file using Python AST; no baseline server starts. The report is saved to `docs/comparison-results.json`. Actual result: baseline 3/9; engineered 9/9. The six baseline failures are incorrect-character WPM, all-wrong WPM, zero/negative time, non-string input and excess length. No end-to-end latency benchmark is claimed.
+
+| Criterion | Original baseline | Engineered system |
+|---|---|---|
+| Code structure | Single Flask file, inline HTML/CSS/JS. | Separate routes, services, templates, static assets and pipeline modules. |
+| Readability | One short scoring function mixed with UI and API. | Named stages and scoring service with focused responsibilities. |
+| Validation | No type or positive-time check in scoring. | Explicit TypingError checks and session validation. |
+| Error handling | Missing JSON keys or zero seconds can raise exceptions. | Validated requests, JSON errors, rollback and failure logs. |
+| Security | Unauthenticated scoring endpoint, client-provided time. | Hashed passwords, roles, CSRF, server time and session ownership; not proctored anti-cheat. |
+| Accessibility | Typing input label and live message exist; limited layout. | Semantic labels, keyboard focus, accessible theme/password controls; formal accessibility audit pending. |
+| Responsiveness | Fixed padding and flex stats; phone clipping observed in original evidence. | Responsive CSS and wrapping grids; matched screenshots still need verification. |
+| Performance | Small, stateless scoring function. | SQLite indexes, bounded analytics and dictionary cache; no measured speed comparison. |
+| Tests | No original test suite; 3/9 shared scoring contracts pass. | 9/9 shared scoring contracts pass; 91 full-system tests previously verified before v1.6. |
+| Documentation | Single starter and minimal run instructions. | README, pipeline diagram, architecture and reproducible comparison; final README pending. |
+
+Capture the improved typing screen at the same desktop and phone viewport dimensions as the original. Store as `docs/screenshots/after/after_desktop.png` and `after_mobile.png`. Use fictional demo accounts; do not capture passwords, private information or secrets. The comparison page reports missing images or size mismatches instead of fabricating evidence.

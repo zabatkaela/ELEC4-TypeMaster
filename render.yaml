@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: typemaster-psu
+    runtime: python
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: >-
+      python -m scripts.seed &&
+      export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')" &&
+      exec gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --timeout 120
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.14.10"
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: MPLBACKEND
+        value: Agg

@@ -6,6 +6,8 @@ from flask import Flask, abort, g, render_template, request, session
 from services.accounts import AccountStore
 from routes.auth import auth
 from routes.typing import typing
+from routes.pipeline_api import pipeline_api
+from services.dictionary import DictionaryService
 from services.typing_store import TypingStore
 
 def create_app(config=None):
@@ -31,6 +33,7 @@ def create_app(config=None):
     app.extensions['accounts'] = AccountStore(app.config['DATABASE'])
 
     app.extensions['typing'] = TypingStore(app.config['DATABASE'])
+    app.extensions['dictionary'] = DictionaryService()
 
     @app.before_request
     def prepare_request():
@@ -52,6 +55,7 @@ def create_app(config=None):
 
     app.register_blueprint(auth)
     app.register_blueprint(typing)
+    app.register_blueprint(pipeline_api)
     return app
 
 if __name__ == '__main__':

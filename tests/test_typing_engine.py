@@ -26,3 +26,18 @@ class TestTypingEngine(unittest.TestCase):
     def test_bad_text(self):
         with self.assertRaises(TypingError): self.engine.score('abc',None,30)
         with self.assertRaises(TypingError): self.engine.score('abc','a'*204,30)
+
+def test_all_characters_incorrect(self):
+    result = self.engine.score('abc', 'xyz', 15)
+
+    self.assertEqual(result['errors'], {'a': 1, 'b': 1, 'c': 1})
+    self.assertEqual(result['accuracy'], 0)
+    self.assertEqual(result['incorrect'], 3)
+
+
+def test_repeated_incorrect_characters(self):
+    result = self.engine.score('aaaa', 'bbbb', 15)
+
+    self.assertEqual(result['errors'], {'a': 4})
+    self.assertEqual(result['accuracy'], 0)
+    self.assertEqual(result['incorrect'], 4)

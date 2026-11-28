@@ -5,6 +5,8 @@ from pathlib import Path
 from flask import Flask, abort, g, render_template, request, session
 from services.accounts import AccountStore
 from routes.auth import auth
+from routes.typing import typing
+from services.typing_store import TypingStore
 
 def create_app(config=None):
     app = Flask(__name__, instance_relative_config=True)
@@ -28,12 +30,16 @@ def create_app(config=None):
         app.config['SECRET_KEY'] = key
     app.extensions['accounts'] = AccountStore(app.config['DATABASE'])
 
+    app.extensions['typing'] = TypingStore(app.config['DATABASE'])
+
     @app.before_request
     def prepare_request():
         g.user = app.extensions['accounts'].get(session['user_id']) if 'user_id' in session else None
         if 'csrf' not in session:
             session['csrf'] = secrets.token_urlsafe(32)
-        if request.method == 'POST' and not secrets.compare_digest(session['csrf'], request.form.get('csrf','')):
+        if request.method in ('POST','PUT','PATCH','DELETE') and not secrets.compare_digest(session['csrf'], request.headers.get('X-CSRF-Token','') if request.is_json else request.form.get('csrf','')):
+            if request.path.startswith('/api/'):
+                return {'error': 'Invalid request token. Refresh and try again.'}, 400
             abort(400, 'Invalid form token. Refresh and try again.')
 
     @app.context_processor
@@ -45,6 +51,7 @@ def create_app(config=None):
         return render_template('index.html')
 
     app.register_blueprint(auth)
+    app.register_blueprint(typing)
     return app
 
 if __name__ == '__main__':

@@ -6,6 +6,7 @@ import sqlite3
 import time
 from contextlib import closing
 from services.typing_engine import TypingEngine, TypingError
+from pipeline.runner import execute
 
 PASSAGES = {
     'beginner': (
@@ -41,6 +42,11 @@ class TypingStore:
             CREATE TABLE IF NOT EXISTS character_errors (
                 result_id INTEGER NOT NULL REFERENCES test_results(id) ON DELETE CASCADE,
                 character TEXT NOT NULL, count INTEGER NOT NULL, PRIMARY KEY(result_id,character));
+            CREATE TABLE IF NOT EXISTS pipeline_runs (
+                id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
+                status TEXT NOT NULL, stages TEXT NOT NULL, source TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+            CREATE INDEX IF NOT EXISTS pipeline_user ON pipeline_runs(user_id,id);
             CREATE INDEX IF NOT EXISTS results_user ON test_results(user_id,id);
             ''')
     def _connect(self):
@@ -62,37 +68,36 @@ class TypingStore:
             db.execute('INSERT INTO typing_sessions(id,user_id,level,mode,duration,passage,started) VALUES(?,?,?,?,?,?,?)',
                        (token,user_id,level,mode,duration,passage,self._clock()))
         return {'id': token,'passage': passage,'duration': duration,'mode': mode,'level': level}
-    def finish(self, user_id, token, typed):
-        if not isinstance(token,str) or not isinstance(typed,str):
-            raise TypingError('Invalid submission.')
-        with closing(self._connect()) as db, db:
-            db.execute('BEGIN IMMEDIATE')
-            row = db.execute('SELECT * FROM typing_sessions WHERE id=? AND user_id=?',(token,user_id)).fetchone()
+    def finish(self, user_id, token, typed, source='web'):
+        stages = []
+        try:
+            with closing(self._connect()) as db, db:
+                db.execute('BEGIN IMMEDIATE')
+                result = execute({'db':db,'user_id':user_id,'token':token,'typed':typed,
+                                  'clock':self._clock,'engine':self._engine}, stages)
+                self._log(db,user_id,'done',stages,source)
+                return result
+        except (TypingError, LookupError, FileExistsError):
+            # The failed transaction was rolled back before recording the failure.
+            with closing(self._connect()) as db, db:
+                self._log(db,user_id,'failed',stages,source)
+            raise
+
+    @staticmethod
+    def _log(db,user_id,status,stages,source):
+        db.execute('INSERT INTO pipeline_runs(user_id,status,stages,source) VALUES(?,?,?,?)',
+                   (user_id,status,json.dumps(stages),source))
+
+    def last_pipeline(self,user_id):
+        with closing(self._connect()) as db:
+            row = db.execute('SELECT * FROM pipeline_runs WHERE user_id=? ORDER BY id DESC LIMIT 1',(user_id,)).fetchone()
             if row is None:
-                raise LookupError('Typing session not found.')
-            if row['finished']:
-                raise FileExistsError('This session was already submitted.')
-            elapsed = self._clock() - row['started']
-            if elapsed < 1:
-                raise TypingError('Wait at least one second before submitting.')
-            duration = row['duration']
-            if row['mode'] == 'timed':
-                if elapsed > duration + 15:
-                    raise TypingError('Test expired. Start a new test.')
-                if elapsed < duration and len(typed) < len(row['passage']):
-                    raise TypingError('Timed test is still running.')
-                elapsed = min(elapsed,duration)
-            elif elapsed > 3600:
-                raise TypingError('Practice session expired. Start a new one.')
-            result = self._engine.score(row['passage'],typed,elapsed)
-            fields = ('seconds','wpm','gross_wpm','accuracy','correct','incorrect','total')
-            cur = db.execute('''INSERT INTO test_results(session_id,user_id,level,mode,duration,seconds,wpm,gross_wpm,accuracy,correct,incorrect,total)
-                VALUES(?,?,?,?,?,?,?,?,?,?,?,?)''', (token,user_id,row['level'],row['mode'],duration,*(result[k] for k in fields)))
-            result['id'] = cur.lastrowid
-            db.executemany('INSERT INTO character_errors(result_id,character,count) VALUES(?,?,?)',
-                           [(cur.lastrowid,ch,count) for ch,count in result['errors'].items()])
-            db.execute('UPDATE typing_sessions SET finished=1 WHERE id=?',(token,))
-            return result
+                return None
+            data = dict(row)
+            data['stages'] = json.loads(data['stages'])
+            data.pop('user_id')
+            return data
+
     def history(self, user_id):
         with closing(self._connect()) as db:
             return [dict(r) for r in db.execute('SELECT id,level,mode,duration,seconds,wpm,accuracy,created_at FROM test_results WHERE user_id=? ORDER BY id DESC LIMIT 50',(user_id,))]

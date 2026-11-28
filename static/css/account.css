@@ -1,0 +1,42 @@
+/* Account controls and theme tokens; all fields remain usable without JavaScript. */
+[hidden]{display:none!important}
+.password-field{display:grid;gap:5px;min-width:0}
+.password-field label{font-weight:600}
+.password-wrap{position:relative;display:flex;align-items:center}
+.password-wrap input{padding-right:50px;min-width:0}
+.password-toggle{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;border-radius:5px;background:transparent;color:var(--muted);width:40px;height:40px;display:grid;place-items:center;cursor:pointer}
+.password-toggle:hover{color:var(--accent)}
+.password-toggle .eye-off,.password-toggle[aria-pressed=true] .eye{display:none}
+.password-toggle[aria-pressed=true] .eye-off{display:block}
+.password-hint{font-size:.85rem;margin:0}
+.profile-workspace{display:grid;gap:18px}
+.profile-workspace h1,.profile-workspace .eyebrow,.profile-workspace .lead{margin:0}
+.profile-heading{display:flex;gap:16px;align-items:center;overflow-wrap:anywhere}
+.profile-heading h2,.profile-heading p{margin:0}
+.initial-avatar{width:62px;height:62px;flex:0 0 62px;border-radius:50%;display:grid;place-items:center;background:#dce8df;color:#155e4c;font-weight:800;font-size:22px}
+.profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.profile-panel{min-width:0}
+.profile-form{display:grid;gap:14px}
+.profile-form label{display:grid;gap:5px;font-weight:600}
+.profile-form textarea{width:100%;font:inherit;color:var(--ink);background:var(--white);border:1px solid #879b91;border-radius:7px;padding:10px;resize:vertical;margin:0}
+.profile-form input[readonly]{background:var(--bg);color:var(--muted)}
+.profile-form textarea:focus-visible{outline:3px solid #b66319;outline-offset:3px}
+button.secondary.theme-toggle{display:inline-grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:50%;color:var(--accent);background:transparent;transition:background-color .15s,border-color .15s}
+button.secondary.theme-toggle:hover{background:var(--white);border-color:var(--accent)}
+.theme-toggle svg{display:block;pointer-events:none}
+.theme-toggle .theme-sun,[data-theme=dark] .theme-toggle .theme-moon{display:none}
+[data-theme=dark] .theme-toggle .theme-sun{display:block}
+@media(max-width:700px){.profile-grid{grid-template-columns:1fr}.profile-heading{padding:18px}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#141d1b;--ink:#e9f1eb;--muted:#aabcb3;--accent:#8bd4b8;--line:#3b5147;--white:#202d28}
+[data-theme=dark] input,[data-theme=dark] select,[data-theme=dark] textarea{background:#19241f;color:var(--ink);border-color:#657f70}
+[data-theme=dark] .button{color:#14251d}
+[data-theme=dark] .keyboard,[data-theme=dark] .typing-stats div{background:#283b32}
+[data-theme=dark] .passage{background:#19241f}
+[data-theme=dark] .passage .correct{color:#b5f3c8;background:#254d38}
+[data-theme=dark] .passage .wrong{color:#ffd1ca;background:#62332d}
+[data-theme=dark] .passage .current{border-color:var(--accent)}
+[data-theme=dark] .notice{background:#254d38;color:#c2f4d3}
+[data-theme=dark] .error{background:#62332d;color:#ffd1ca}
+[data-theme=dark] .class-danger{color:#ffb8ab!important;border-color:#ffb8ab!important}
+[data-theme=dark] .initial-avatar{background:#294c3c;color:#b5f3d0}
+[data-theme=dark] .progress-charts img{border-radius:6px}

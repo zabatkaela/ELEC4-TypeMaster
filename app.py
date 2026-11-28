@@ -13,6 +13,7 @@ from services.classrooms import ClassroomStore
 from routes.classrooms import classrooms
 from services.analytics import ProgressAnalytics
 from routes.progress import progress
+from routes.profile import profile
 
 def create_app(config=None):
     app = Flask(__name__, instance_relative_config=True)
@@ -44,6 +45,9 @@ def create_app(config=None):
     @app.before_request
     def prepare_request():
         g.user = app.extensions['accounts'].get(session['user_id']) if 'user_id' in session else None
+        if 'user_id' in session and (g.user is None or session.get('auth_version', 0) != g.user.auth_version):
+            session.clear()
+            g.user = None
         if 'csrf' not in session:
             session['csrf'] = secrets.token_urlsafe(32)
         if request.method in ('POST','PUT','PATCH','DELETE') and not secrets.compare_digest(session['csrf'], request.headers.get('X-CSRF-Token','') if request.is_json else request.form.get('csrf','')):
@@ -64,6 +68,7 @@ def create_app(config=None):
     app.register_blueprint(pipeline_api)
     app.register_blueprint(classrooms)
     app.register_blueprint(progress)
+    app.register_blueprint(profile)
     return app
 
 if __name__ == '__main__':

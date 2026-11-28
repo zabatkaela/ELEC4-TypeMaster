@@ -1,5 +1,6 @@
 from flask import Blueprint, abort, current_app, g, redirect, render_template, request, session, url_for
 from services.accounts import AccountError
+from services.dashboard import DashboardStore
 
 auth = Blueprint('auth', __name__)
 
@@ -28,6 +29,7 @@ def login():
         if user:
             session.clear()
             session['user_id'] = user.id
+            session['auth_version'] = user.auth_version
             return redirect(url_for('auth.dashboard'))
         error = 'Invalid email or password.'
     return render_template('login.html', error=error), 401 if error else 200
@@ -44,7 +46,7 @@ def student():
         return redirect(url_for('auth.login'))
     if g.user.role != 'student':
         abort(403)
-    return render_template('dashboard.html', role='student')
+    return render_template('dashboard.html', role='student', data=DashboardStore(current_app.config['DATABASE']).report(g.user.id))
 
 @auth.get('/instructor')
 def instructor():
@@ -52,7 +54,7 @@ def instructor():
         return redirect(url_for('auth.login'))
     if g.user.role != 'instructor':
         abort(403)
-    return render_template('dashboard.html', role='instructor')
+    return render_template('dashboard.html', role='instructor', data=DashboardStore(current_app.config['DATABASE']).report(g.user.id))
 
 @auth.post('/logout')
 def logout():

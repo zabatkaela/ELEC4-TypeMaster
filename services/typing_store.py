@@ -12,15 +12,28 @@ PASSAGES = {
     'beginner': (
         'The quick brown fox jumps over the lazy dog. Practice a little every day. Good habits make learning easier.',
         'Read the words slowly and type each letter with care. Keep your hands relaxed and look at the screen.',
-        'A quiet room helps you focus. Sit up straight and take a short break when you need one.'),
+        'A quiet room helps you focus. Sit up straight and take a short break when you need one.',
+        'Pack your bag before class and check that you have a pen, a notebook, and your keys.',
+        'Start with a simple goal. Type each word at a steady pace and try to make fewer mistakes.',
+        'The garden has bright flowers and tall trees. Birds sing as the morning sun rises.',
+        'Read a short story after lunch. Write down three ideas that you want to remember.'),
     'intermediate': (
         'Please review the attached report before Friday, and send your comments to the team. Accuracy matters when recording names and dates.',
         'The office opens at 8:00 a.m. Students should organize their files, label each folder, and check every entry.',
-        'Effective communication requires clear sentences, correct punctuation, and attention to detail.'),
+        'Effective communication requires clear sentences, correct punctuation, and attention to detail.',
+        'Before the meeting begins, confirm the room number, prepare the agenda, and notify each participant.',
+        'Students must submit their assignments on time. Review the instructions carefully before uploading any files.',
+        'A reliable workflow includes planning, regular feedback, and a final review of the completed task.',
+        'When organizing digital records, use consistent filenames and maintain a separate backup of important documents.'),
     'advanced': (
         'Invoice #A-204: verify the quantity (15 units), unit price (PHP 245.50), and total before submitting the transaction.',
         'Subject: Quarterly Report — Please reconcile entries dated 2026-11-28; flag discrepancies greater than 2.5% for review.',
-        'Contact records must include a valid email (example@sample.test), department code, and updated status: active/inactive.')}
+        'Contact records must include a valid email (example@sample.test), department code, and updated status: active/inactive.',
+        'Order #B-318: confirm 24 items at PHP 125.75 each; apply a 5% discount only after verifying eligibility.',
+        'System notice: backup_02.zip was saved at 09:45; compare the checksum before deleting the temporary copy.',
+        'Please review section 4.2 (Data Quality), then document any discrepancies in the audit_log.csv file.',
+        'Meeting update — Room C-105, 14:30–15:15. Bring the revised budget (PHP 12,450.00) and the approval form.')}
+
 DURATIONS = (15, 30, 60, 120)
 
 class TypingStore:
@@ -61,7 +74,7 @@ class TypingStore:
             raise TypingError('Choose a valid test mode.')
         if type(duration) is not int or (mode == 'timed' and duration not in DURATIONS) or (mode == 'practice' and duration != 0):
             raise TypingError('Choose a valid test duration.')
-        parts = list(PASSAGES[level]); random.shuffle(parts)
+        parts = random.sample(PASSAGES[level], 3)
         passage = ' '.join(parts * (10 if mode == 'timed' else 1))
         token = secrets.token_urlsafe(24)
         with closing(self._connect()) as db, db:

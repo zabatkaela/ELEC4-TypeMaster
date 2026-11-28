@@ -81,3 +81,27 @@ Both roles have a private `/profile` page with editable full name, optional nick
 ## Role-specific dashboards (v1.4.3)
 
 Student dashboard shows all-time timed-test averages, best WPM, completed tests, up to five recent attempts, joined classes, and the existing Matplotlib speed chart (latest 100 timed attempts). Instructor dashboard shows owned classes, distinct currently enrolled students, per-attempt averages, difficulty breakdown and top five comparable beginner 30-second results. Students enrolled in multiple owned classes are counted once in overall statistics; per-class counts may overlap. Rankings exclude practice and empty submissions. Class summaries include students' historical timed results as described above. Missing scores are displayed as unavailable, not fabricated. Both dashboards are read-only, with no new database tables or dependencies. Profile identity remains in the profile header, and the theme control uses moon/sun icons.
+
+## Reusable sample data (v1.5)
+
+Stop the local server first, then run `python -m scripts.seed` (Windows PowerShell with the existing virtual environment: `.\.venv\Scripts\python.exe -m scripts.seed`). The default target is `instance/typemaster.db`; use `--database PATH` for a separate SQLite file. The script prints actual database totals and demo credentials. All sample names and `.test` email addresses are fictitious, all passwords are individually salted and hashed, and the 120 historical typing attempts are **simulated** through the actual six-stage scoring pipeline (`source=seed-simulated`). Scores are not real measured student performance. Do not use the published sample credentials for real accounts or put real personal data into the demo database.
+
+| Main table | Minimum seeded records on a fresh database |
+|---|---:|
+| users | 40 (20 students, 20 instructors) |
+| classes | 20 |
+| class_members | 39 |
+| typing_sessions | 120 |
+| test_results | 120 |
+| character_errors | At least 120 (multiple mistakes per attempt possible) |
+| pipeline_runs | 120 |
+| seed_accounts (seed identity tracking) | 40 |
+
+The passage bank has 21 distinct passages (7 per difficulty), defined in Python rather than a database table. Each student has six dated timed attempts covering all three difficulties and four supported durations. Sample instructor 01 owns a class with all 20 sample students; each other sample instructor has one class with one student. On a rerun, stable sample identities and session IDs prevent duplication. Existing non-sample accounts, passwords, classes and results are preserved; missing sample classes/memberships can be restored. Existing sample password changes are not reset. Reserved-email conflicts with unrelated users abort the data transaction. Database tables are initialized before the data transaction. This is an explicit seed command, not automatic public registration or an automatic reset on app startup.
+
+| Demo role | Email | Initial password |
+|---|---|---|
+| Student | `sample.student01@typemaster.test` | `SampleStudent01!` |
+| Instructor | `sample.instructor01@typemaster.test` | `SampleInstructor01!` |
+
+The remaining sample accounts follow the same pattern, numbered 01–20. Use only the fictional sample dataset on a public demonstration deployment. No CSV import exists in the current submission pipeline, so there is no raw CSV dependency. Run `python -m unittest discover -s tests -v` to verify the new seed and existing features.

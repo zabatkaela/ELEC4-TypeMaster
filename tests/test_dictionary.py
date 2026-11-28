@@ -40,3 +40,22 @@ class TestDictionary(unittest.TestCase):
         request.return_value.__enter__.return_value.read.return_value=b'{}'
         with self.assertRaises(DictionaryError) as error: self.service.lookup('hello')
         self.assertEqual(error.exception.status,503)
+
+    @patch('services.dictionary.urlopen')
+    def test_nested_definition_fallback(self, request):
+        payload = [None, {'meanings': []}, {'meanings': [
+            {'definitions': [{'definition': ''}, {}]},
+            {'partOfSpeech': 'verb', 'definitions': [None, {'definition': 'To type.'}, {'definition': 'Later sense.'}]}
+        ], 'sourceUrls': ['https://example.test/type']}]
+        request.return_value.__enter__.return_value.read.return_value=json.dumps(payload).encode()
+        result=self.service.lookup('type')
+        self.assertEqual(result['definition'], 'To type.')
+        self.assertEqual(result['part_of_speech'], 'verb')
+        self.assertEqual(result['source_urls'], ['https://example.test/type'])
+
+    @patch('services.dictionary.urlopen')
+    def test_nested_definition_missing(self, request):
+        request.return_value.__enter__.return_value.read.return_value=json.dumps([{'meanings':[{'definitions':[{}, {'definition': '   '}]}]}]).encode()
+        with self.assertRaises(DictionaryError) as error:
+            self.service.lookup('type')
+        self.assertEqual(error.exception.status, 503)

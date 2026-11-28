@@ -94,3 +94,17 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(run['status'],'failed')
         self.assertEqual(run['stages'][-1]['stage'],'Validate')
         self.assertEqual(len(self.store.history(self.user)),1)
+
+    def test_stage_log_success_and_failure_counts(self):
+        from pipeline.runner import execute
+        log=[]
+        execute(self.ctx, log)
+        self.assertEqual(len(log), 6)
+        self.assertTrue(all(x['status']=='done' and x['records_out']==1 and x['errors']==0 and x['milliseconds']>=0 for x in log))
+        log=[]
+        self.ctx['token']='unknown'
+        with self.assertRaises(LookupError):
+            execute(self.ctx, log)
+        self.assertEqual(len(log), 1)
+        self.assertEqual((log[0]['status'],log[0]['records_out'],log[0]['errors']), ('failed',0,1))
+        self.assertGreaterEqual(log[0]['milliseconds'],0)

@@ -12,9 +12,36 @@ class DictionaryError(ValueError):
         super().__init__(message)
         self.status = status
 
+def _first_definition(nodes, depth=0):
+    """Walk the provider's entry → meaning → definition tree, in order.
+
+    Recursion follows one nested list per level, with a fixed maximum depth of
+    two recursive calls. Invalid or empty branches cannot hide a later sense.
+    Return the first valid path, retaining entry and part-of-speech metadata.
+    """
+    if not isinstance(nodes, list):
+        return None
+    found = None
+    for node in nodes:
+        if not isinstance(node, dict):
+            continue
+        if depth == 2:
+            definition = node.get('definition')
+            if isinstance(definition, str) and definition.strip():
+                found = (node,)
+                break
+        else:
+            key = ('meanings', 'definitions')[depth]
+            child = _first_definition(node.get(key), depth + 1)
+            if child is not None:
+                found = (node, *child)
+                break
+    return found
+
+
 class DictionaryService:
     def __init__(self,clock=time.monotonic):
-        self._cache = OrderedDict()
+        self.__cache = OrderedDict()
         self._clock = clock
         self._lock = Lock()
 
@@ -23,9 +50,9 @@ class DictionaryService:
             raise DictionaryError('Enter one English word (1–40 letters or hyphens).')
         word = word.strip().lower()
         with self._lock:
-            cached = self._cache.get(word)
+            cached = self.__cache.get(word)
             if cached and self._clock() - cached[0] < 3600:
-                self._cache.move_to_end(word)
+                self.__cache.move_to_end(word)
                 return dict(cached[1],cached=True)
         try:
             req = Request('https://api.dictionaryapi.dev/api/v2/entries/en/'+word,headers={'User-Agent':'TypeMaster-ELEC4/1.2','Accept':'application/json'})
@@ -34,11 +61,11 @@ class DictionaryService:
                 if len(raw)>1_000_000:
                     raise ValueError('Response too large')
                 data = json.loads(raw)
-            entry = data[0]
-            meaning = entry['meanings'][0]
-            definition = meaning['definitions'][0]['definition']
-            if not isinstance(definition,str) or not definition:
+            match = _first_definition(data)
+            if match is None:
                 raise ValueError('Invalid definition')
+            entry, meaning, sense = match
+            definition = sense['definition']
             result = {'word':word,'definition':definition,'part_of_speech':str(meaning.get('partOfSpeech','')),
                       'source':'https://dictionaryapi.dev/','source_urls':[u for u in entry.get('sourceUrls',[]) if isinstance(u,str) and u.startswith('https://')][:5],
                       'license':str(entry.get('license',{}).get('name','See source for license'))}
@@ -49,8 +76,8 @@ class DictionaryService:
         except (URLError,TimeoutError,OSError,ValueError,KeyError,IndexError,TypeError,AttributeError) as exc:
             raise DictionaryError('Dictionary service is temporarily unavailable. Try later.',503) from exc
         with self._lock:
-            self._cache[word] = (self._clock(),result)
-            self._cache.move_to_end(word)
-            while len(self._cache)>128:
-                self._cache.popitem(last=False)
+            self.__cache[word] = (self._clock(),result)
+            self.__cache.move_to_end(word)
+            while len(self.__cache)>128:
+                self.__cache.popitem(last=False)
         return dict(result,cached=False)

@@ -22,6 +22,7 @@ class TestTypingEngine(unittest.TestCase):
         for seconds in (0,-1,float('inf'),float('nan'),True,'30'):
             with self.subTest(seconds=seconds), self.assertRaises(TypingError):
                 self.engine.score('abc','abc',seconds)
+                
     def test_bad_text(self):
         with self.assertRaises(TypingError): self.engine.score('abc',None,30)
         with self.assertRaises(TypingError): self.engine.score('abc','a'*204,30)

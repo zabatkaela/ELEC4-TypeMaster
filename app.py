@@ -9,6 +9,8 @@ from routes.typing import typing
 from routes.pipeline_api import pipeline_api
 from services.dictionary import DictionaryService
 from services.typing_store import TypingStore
+from services.classrooms import ClassroomStore
+from routes.classrooms import classrooms
 
 def create_app(config=None):
     app = Flask(__name__, instance_relative_config=True)
@@ -34,6 +36,7 @@ def create_app(config=None):
 
     app.extensions['typing'] = TypingStore(app.config['DATABASE'])
     app.extensions['dictionary'] = DictionaryService()
+    app.extensions['classrooms'] = ClassroomStore(app.config['DATABASE'])
 
     @app.before_request
     def prepare_request():
@@ -56,6 +59,7 @@ def create_app(config=None):
     app.register_blueprint(auth)
     app.register_blueprint(typing)
     app.register_blueprint(pipeline_api)
+    app.register_blueprint(classrooms)
     return app
 
 if __name__ == '__main__':

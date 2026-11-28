@@ -1,116 +1,210 @@
-# TypeMaster: Typing Speed and Accuracy Trainer
+# TypeMaster — Typing Speed and Accuracy Trainer
 
-ELEC4 Python Case Study CS-27 — Version 0.1 starter (not the final submission).
+CS-27 · ELEC4 Python Case Study · Pangasinan State University · BSIT IV, SY 2026–2027.
+A Python web application for practicing typing, measuring speed and accuracy, and monitoring class performance.
 
-## Team
-- Kela Ashley Nicole Zabat
-- Adrian Romeo Manangan
-- Aaron Daniel Legayo
+**Live URL:** Pending deployment. Local: http://127.0.0.1:5001. [Repository](https://github.com/zabatkaela/ELEC4-TypeMaster).
 
-## Baseline
-The first AI-generated starter is in `ai-slop/app.py`. Keep its original code unchanged for the later comparison. It is local-only; do not deploy it publicly. This baseline contains a single passage, a 30-second test and a simple Flask scoring endpoint. No final-system compliance or test results are claimed.
+## 2. Problem, objectives and intended users
+Students need repeatable typing exercises and actionable feedback; instructors need comparable class performance summaries. TypeMaster provides timed and untimed exercises, calculates scores consistently on the backend, tracks progress and character errors, and supports class enrollment and leaderboards. Intended users are students and instructors. It is a practice tool, not a proctored examination or standardized typing certification.
 
-This starter was generated in an ongoing ChatGPT conversation about the project, using the concise design brief: "Create a simple Python Flask typing speed and accuracy trainer with a timer, WPM and accuracy." It was not generated in a separate fresh chat; if the instructor requires a literal isolated single-prompt generation, preserve that separate output as the official baseline instead.
+## 3. Features
+- Student/instructor registration, login, role-specific dashboards, editable profiles and password change.
+- 21 passages across beginner, intermediate and advanced difficulty; timed tests (15/30/60/120 seconds) and untimed practice.
+- Server-side WPM and accuracy, final character mismatch analysis, saved history and Matplotlib charts.
+- Instructor class creation, rename and deletion; student join/leave; comparable rankings and class aggregates.
+- Dictionary lookup, logged six-stage processing pipeline, light/dark theme and password visibility.
+- Public architecture and comparison pages; reusable fictional demo data.
 
-## Run locally (Windows PowerShell)
+| Engineered desktop | Engineered mobile |
+|---|---|
+| ![Engineered desktop](docs/screenshots/after/after_desktop.png) | ![Engineered mobile](docs/screenshots/after/after_mobile.png) |
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe ai-slop/app.py
+The student dashboard summarizes timed attempts; the progress page filters the latest 100 matching attempts and shows the total separately. Class rankings use each student's best nonempty timed result at the selected difficulty/duration, sorted by WPM, accuracy and earliest result ID. Class enrollment shares name and historical/current timed performance with the instructor; class deletion preserves individual results. The student and instructor dashboards expose only authorized data. Personal bio is private; role/email are fixed; passwords are salted PBKDF2 hashes and password changes invalidate previous sessions. Theme is stored per browser.
+
+## 4. Tech stack
+| Layer | Technology |
+|---|---|
+| Backend | Python 3.11+; Windows demo tested on Python 3.14 |
+| Web framework | Flask 3.1+ (local installation reported 3.1.3) |
+| Data | SQLite via standard-library sqlite3 |
+| Frontend | HTML, CSS, vanilla JavaScript, Jinja2; no Node.js backend |
+| Charts | Matplotlib 3.10.8+ (local installation reported 3.11.2), Agg backend |
+| Testing | Python unittest, unittest.mock, Flask test client |
+| External service | Free Dictionary API via urllib |
+| Hosting | Pending; use a free Python-capable host with persistent storage |
+
+Direct Python dependencies are in [requirements.txt](requirements.txt). The local `pip freeze` output is [docs/installed-packages.txt](docs/installed-packages.txt), including transitive dependencies. The exact installed list depends on platform and Python version. Standard-library modules (sqlite3, json, hashlib, secrets, urllib, pathlib, unittest, collections, abc, time) require no separate pip installation.
+
+## 5. System architecture
+Open `/architecture` on the running system or [standalone architecture](docs/architecture.html). The page includes component statuses, build/deployment flow, processing stages and numbered runtime flows.
+
+```mermaid
+flowchart TD
+ U[Student / Instructor] --> B[Browser / HTTPS delivery]
+ B --> F[HTML CSS JavaScript Jinja2]
+ F --> A[Flask routes and REST API]
+ A --> S[Python domain services and processing pipeline]
+ S --> D[(SQLite)]
+ S --> M[Matplotlib PNG charts]
+ A --> E[Dictionary client / external HTTPS API]
+ M --> F
 ```
 
-Open http://127.0.0.1:5000. Stop with Ctrl+C.
-
-## Capture baseline evidence
-Take original desktop and phone-sized screenshots, save under `docs/screenshots/before/` and use the same dimensions for the later engineered screenshots. Do not substitute mockups for captured evidence.
-
-The full 17-section README, final system and tests are future project work.
-
-## Processing pipeline (v1.2)
-
-# TypeMaster processing pipeline
+## 6. Processing pipeline
+[Pipeline documentation](docs/pipeline.md) · `/pipeline` · `python -m pipeline.run`.
 
 ```mermaid
 flowchart LR
- A[Acquire: typing submission and session] --> B[Validate: owner, time, state and length]
- B --> C[Clean: line endings; preserve errors]
- C --> D[Process: Python scoring]
- D --> E[(Store: SQLite results and errors)]
- E --> F[Serve: JSON and UI]
- B -->|invalid| X[Rollback and log failure]
- G[Free Dictionary API] --> H[Vocabulary lookup via Flask]
+ A[Acquire] --> B[Validate] --> C[Clean] --> D[Process] --> E[(Store)] --> F[Serve and visualize]
+ B -->|Rejected| X[Rollback and failure log]
 ```
 
-Each stage processes one submission and logs input/output counts, status, errors and elapsed milliseconds. Duplicate submissions are prevented by the session finished flag and unique session ID constraint, not by deleting repeated words. The separate dictionary lookup does not influence official scores. Run `python -m pipeline.run` for a labeled simulated CLI submission. It uses a dedicated demo account; the web Pipeline page shows the signed-in user's own runs. Real runs are generated by submitting typing tests. No typed text is stored in the pipeline log.
-
-API: `GET /api/pipeline-runs/latest` (authenticated; latest run or null), `GET /api/dictionary?word=accuracy` (authenticated; word, definition, part of speech, source, source URLs, license, cached). Dictionary service uses HTTPS, standard-library urllib, five-second timeout, bounded one-hour in-memory cache, no API key. Provider docs: https://dictionaryapi.dev/ . Source license metadata is displayed if provided. No fixed rate limit is asserted; avoid bulk requests.
-
-## Classes and leaderboard (v1.3)
-
-Instructors create, rename and delete their own classes; students join by an eight-character code or leave. Deleting a class removes memberships, not individual typing records. Joining shares names and previous/current timed performance; the join screen explains this. Only the owning instructor can see member aggregates. Enrolled students and their instructor can see the class leaderboard. Rankings use each student's best nonempty timed result at the same difficulty and duration (WPM descending, accuracy descending, earliest result ID first). Practice is excluded. Passages are randomized within a difficulty, so this is a practice leaderboard, not a standardized proctored assessment.
-
-| Method | Endpoint | Request body | Example success response | Role |
-|---|---|---|---|---|
-| GET | `/api/classes` | — | `[{"id":1,"name":"Encoding","instructor":"Demo Teacher","member_count":1}]` (instructor also receives code) | Both |
-| POST | `/api/classes` | `{"name":"Encoding"}` | `201 {"id":1,"name":"Encoding","code":"AB123456"}` | Instructor |
-| PUT | `/api/classes/1` | `{"name":"Encoding II"}` | `200 {"id":1,"name":"Encoding II","code":"AB123456"}` | Owner |
-| DELETE | `/api/classes/1` | `{}` | `204` | Owner |
-| POST | `/api/class-memberships` | `{"code":"AB123456"}` | `201 {"id":1,"name":"Encoding"}` | Student |
-| DELETE | `/api/class-memberships/1` | `{}` | `204` | Enrolled student |
-| GET | `/api/classes/1/members` | — | `[{"id":2,"name":"Demo Student","joined_at":"2026-11-28 10:00:00","tests":1,"average_wpm":40,"average_accuracy":95}]` | Owner |
-| GET | `/api/classes/1/leaderboard?level=beginner&duration=30` | — | `[{"rank":1,"student_id":2,"name":"Demo Student","wpm":40,"accuracy":95,"result_id":1}]` | Owner or enrolled student |
-
-JSON mutations require a valid session CSRF token in `X-CSRF-Token`. Errors are JSON with an `error` message. `classes` and `class_members` are created automatically in the existing database. The complete README, sample data, hosting and presentation evidence are still pending.
-
-## Progress history and Matplotlib (v1.4)
-
-The student-only Progress page reads existing SQLite `test_results` and `character_errors`. It separates timed and practice attempts, supports difficulty/duration filters, and displays average correct-character WPM, mean per-attempt accuracy, personal best, recent history, and three server-rendered Matplotlib PNG charts. Reports cover the latest 100 matching attempts; the total matching count is shown separately. Character error charts count final submitted mismatches, not corrected keystrokes. No new database tables or fake scores are needed. Personal reports use only the session user's ID; instructors continue to see class-level summaries through the classes module.
-
-| Method | Path | Request | Sample response | Role |
-|---|---|---|---|---|
-| GET | `/api/progress?mode=timed&level=beginner&duration=30` | Query parameters | `200 {"summary":{"count":0,"total_matching":0,"average_wpm":null,"average_accuracy":null,"best_wpm":null},"history":[],"errors":[],"filters":{"mode":"timed","level":"beginner","duration":"30"}}` | Student (own records) |
-
-`/student/progress/charts/wpm.png`, `accuracy.png`, and `errors.png` serve private non-cached PNGs with the same filters. `services/analytics.py` contains the SQL-backed aggregation and `services/progress_charts.py` renders charts with Matplotlib's Agg canvas. Install the updated requirements before running tests. Final exact package freeze, screenshots, and full README are still pending.
-
-
-## Profile and account security (v1.4.1)
-
-Both roles have a private `/profile` page with editable full name, optional nickname (40 characters), and private bio (300 characters). Email and role are read-only. Nickname personalizes the dashboard; class records use the full name. Existing SQLite databases are upgraded with three additive user columns (`nickname`, `bio`, `auth_version`) without deleting records. Password changes require the existing password, confirmation, and the original length policy; the new password is salted and hashed, and all old sessions are invalidated. CSRF protection applies to both forms. Password visibility controls work on login, registration and change-password fields. Light/dark preference is saved per browser, not in the database; Matplotlib PNGs keep their light chart background for readability. There is no image upload or email service. Test locally before deployment.
-
-## Role-specific dashboards (v1.4.3)
-
-Student dashboard shows all-time timed-test averages, best WPM, completed tests, up to five recent attempts, joined classes, and the existing Matplotlib speed chart (latest 100 timed attempts). Instructor dashboard shows owned classes, distinct currently enrolled students, per-attempt averages, difficulty breakdown and top five comparable beginner 30-second results. Students enrolled in multiple owned classes are counted once in overall statistics; per-class counts may overlap. Rankings exclude practice and empty submissions. Class summaries include students' historical timed results as described above. Missing scores are displayed as unavailable, not fabricated. Both dashboards are read-only, with no new database tables or dependencies. Profile identity remains in the profile header, and the theme control uses moon/sun icons.
-
-## Reusable sample data (v1.5)
-
-Stop the local server first, then run `python -m scripts.seed` (Windows PowerShell with the existing virtual environment: `.\.venv\Scripts\python.exe -m scripts.seed`). The default target is `instance/typemaster.db`; use `--database PATH` for a separate SQLite file. The script prints actual database totals and demo credentials. All sample names and `.test` email addresses are fictitious, all passwords are individually salted and hashed, and the 120 historical typing attempts are **simulated** through the actual six-stage scoring pipeline (`source=seed-simulated`). Scores are not real measured student performance. Do not use the published sample credentials for real accounts or put real personal data into the demo database.
-
-| Main table | Minimum seeded records on a fresh database |
-|---|---:|
-| users | 40 (20 students, 20 instructors) |
-| classes | 20 |
-| class_members | 39 |
-| typing_sessions | 120 |
-| test_results | 120 |
-| character_errors | At least 120 (multiple mistakes per attempt possible) |
-| pipeline_runs | 120 |
-| seed_accounts (seed identity tracking) | 40 |
-
-The passage bank has 21 distinct passages (7 per difficulty), defined in Python rather than a database table. Each student has six dated timed attempts covering all three difficulties and four supported durations. Sample instructor 01 owns a class with all 20 sample students; each other sample instructor has one class with one student. On a rerun, stable sample identities and session IDs prevent duplication. Existing non-sample accounts, passwords, classes and results are preserved; missing sample classes/memberships can be restored. Existing sample password changes are not reset. Reserved-email conflicts with unrelated users abort the data transaction. Database tables are initialized before the data transaction. This is an explicit seed command, not automatic public registration or an automatic reset on app startup.
-
-| Demo role | Email | Initial password |
+| Stage | Input | Output |
 |---|---|---|
-| Student | `sample.student01@typemaster.test` | `SampleStudent01!` |
-| Instructor | `sample.instructor01@typemaster.test` | `SampleInstructor01!` |
+| Acquire | Session token, user, typed text | Owned session record and submission |
+| Validate | Session and server time | Accepted elapsed time or validation exception |
+| Clean | Typed text | Normalized line endings; spelling and case preserved |
+| Process | Passage, typed text, seconds | Correct-character WPM, gross WPM, accuracy and error counts |
+| Store | Computed result | SQLite result, character errors, finished session |
+| Serve and visualize | Stored result | JSON-ready response, history and chart data |
 
-The remaining sample accounts follow the same pattern, numbered 01–20. Use only the fictional sample dataset on a public demonstration deployment. No CSV import exists in the current submission pipeline, so there is no raw CSV dependency. Run `python -m unittest discover -s tests -v` to verify the new seed and existing features.
+`pipeline.runner.execute` invokes the six stage subclasses and records status, input/output counts, errors and milliseconds. Transactions roll back failed submissions. No ML model stage applies. CLI data uses a dedicated simulated account; logs are scoped to their owners.
 
-## Architecture and engineering comparison (v1.6)
+## 7. Course topics map
+| Required syllabus topic | Actual file and function / class | Usage |
+|---|---|---|
+| Variables, data types, comments, input | `routes/auth.py: register`; `services/typing_engine.py: TypingEngine.score` | Form input, variables, numeric/string validation, comments |
+| Arithmetic `+ - * /` | `services/typing_engine.py: TypingEngine.score` | WPM, accuracy, correct/incorrect counts |
+| Floor division `//` | `services/progress_charts.py: render_chart` | Chart tick interval |
+| Modulo `%` | `scripts/seed.py: _account` | Rotate fictitious surnames |
+| Exponentiation `**` | `pipeline/runner.py: execute` | Convert elapsed seconds into milliseconds using 10**3 |
+| Strings, numbers, string methods | `services/accounts.py: AccountStore.register`; `pipeline/clean.py: Clean.run` | Normalize email/name and line endings |
+| `if`, `if-else`, `if-elif-else` | `routes/profile.py: page`; `services/typing_engine.py: TypingEngine.score` | Route profile/password actions and count character matches |
+| `for`, `while`, `break`, `continue` | `services/dictionary.py: _first_definition, DictionaryService.lookup`; `services/classrooms.py: ClassroomStore.leaderboard` | Traverse definition branches, stop on first valid sense, evict cache entries, skip duplicate rankings |
+| Lists, tuples, dictionaries | `services/analytics.py: ProgressAnalytics.report`; `pipeline/runner.py: STAGES, execute` | SQL result lists, stage tuple and structured reports |
+| Functions, modules, sets | `pipeline/*.py: run`; `services/classrooms.py: ClassroomStore.leaderboard` | Modular stages and set-based ranking deduplication |
+| Exceptions | `services/typing_engine.py: TypingError`; `services/accounts.py: AccountError, DuplicateEmail`; `services/dictionary.py: DictionaryError` | Domain validation and API failure handling |
+| File input/output | `scripts/compare.py: baseline_function, main`; `routes/evidence.py: comparison, dimensions` | Read preserved source/PNG headers and write/read JSON comparison report |
+| Recursion | `services/dictionary.py: _first_definition` | Bounded depth-first search of nested entries → meanings → definitions, preserving entry metadata and skipping empty senses |
+| `try-except-else-finally` | `pipeline/runner.py: execute` | Log stage success only on successful return, failures on exceptions, and elapsed time in both cases |
+| Classes, objects, constructors, instance variables and methods | `services/accounts.py: AccountStore.__init__, register`; `models/user.py: User` | Domain and persistence objects |
+| Protected/private attributes | `services/accounts.py: AccountStore._path`; `services/dictionary.py: DictionaryService.__cache` | Internal database path convention and name-mangled cache |
+| Inheritance and polymorphism | `pipeline/base.py: PipelineStage`; `pipeline/runner.py: execute`; `pipeline/acquire.py: Acquire.run` and other stages | Shared abstract interface and overridden run methods |
+| Git and GitHub | Repository branches, pull requests and commit history | Version control and reviewed contributions |
 
-Open `/architecture` or the self-contained [docs/architecture.html](docs/architecture.html). The public evidence page `/compare` displays the original and engineered typing screen images if present in `docs/screenshots/before/` and `docs/screenshots/after/` (desktop/mobile PNG files). Only these four approved image filenames are served, never the baseline Python source. Public hosting is still planned.
+Recursion has a fixed maximum of two recursive calls because the dictionary response has three levels. It is used by the actual lookup endpoint, not a separate exercise. Existing typing scores are unchanged.
 
-Run `python -m scripts.compare` to test both actual scoring functions using the same nine cases. The original function is extracted unchanged from the trusted local baseline file using Python AST; no baseline server starts. The report is saved to `docs/comparison-results.json`. Actual result: baseline 3/9; engineered 9/9. The six baseline failures are incorrect-character WPM, all-wrong WPM, zero/negative time, non-string input and excess length. No end-to-end latency benchmark is claimed.
+## 8. RESTful API
+All JSON endpoints require an authenticated session. JSON mutations require `X-CSRF-Token` matching the current session. Examples below show illustrative response fields, not complete responses. Errors use `{ "error": "message" }` with appropriate 400, 401, 403, 404, 409 or 503 status.
+
+| Method | Path | Description | Request body / query | Example response | Role |
+|---|---|---|---|---|---|
+| POST | `/api/typing-sessions` | Start test | `{"level":"beginner","mode":"timed","duration":30}` | 201 `{"id":"token","passage":"Text...","duration":30,"mode":"timed","level":"beginner"}` | Student |
+| POST | `/api/typing-sessions/<token>/result` | Submit typed text | `{"typed":"hello"}` | 201 `{"id":1,"seconds":30,"wpm":2,"gross_wpm":2,"accuracy":100,"correct":5,"incorrect":0,"total":5,"errors":{}}` | Student, session owner |
+| GET | `/api/test-results` | Recent own history | — | 200 `[]` or result records | Student |
+| GET | `/api/progress` | Filtered personal analytics | `?mode=timed&level=beginner&duration=30` | 200 `{"summary":{"count":0,"total_matching":0,"average_wpm":null,"average_accuracy":null,"best_wpm":null},"history":[],"errors":[],"filters":{"mode":"timed","level":"beginner","duration":"30"}}` | Student |
+| GET | `/api/classes` | List accessible classes | — | 200 `[{"id":1,"name":"Encoding","instructor":"Demo Teacher","member_count":1}]` (owner also receives code) | Both |
+| POST | `/api/classes` | Create class | `{"name":"Encoding"}` | 201 `{"id":1,"name":"Encoding","code":"AB123456"}` | Instructor |
+| PUT | `/api/classes/1` | Rename class | `{"name":"Encoding II"}` | 200 `{"id":1,"name":"Encoding II","code":"AB123456"}` | Owner |
+| DELETE | `/api/classes/1` | Delete class | `{}` | 204, no body | Owner |
+| POST | `/api/class-memberships` | Join by code | `{"code":"AB123456"}` | 201 `{"id":1,"name":"Encoding"}` | Student |
+| DELETE | `/api/class-memberships/1` | Leave class | `{}` | 204, no body | Enrolled student |
+| GET | `/api/classes/1/members` | Class member aggregates | — | 200 `[{"id":2,"name":"Demo Student","tests":1,"average_wpm":40,"average_accuracy":95}]` | Owner |
+| GET | `/api/classes/1/leaderboard` | Comparable rankings | `?level=beginner&duration=30` | 200 `[{"rank":1,"student_id":2,"name":"Demo Student","wpm":40,"accuracy":95,"result_id":1}]` | Owner or enrolled student |
+| GET | `/api/pipeline-runs/latest` | Own latest pipeline log | — | 200 `null` or `{"id":1,"status":"done","stages":[...],"source":"web","created_at":"..."}` | Both |
+| GET | `/api/dictionary` | Vocabulary lookup | `?word=accuracy` | 200 `{"word":"accuracy","definition":"...","part_of_speech":"noun","cached":false,"source":"https://dictionaryapi.dev/"}` | Both |
+
+Private PNG charts are available at `/student/progress/charts/wpm.png`, `/student/progress/charts/accuracy.png`, and `/student/progress/charts/errors.png`. Registration, login and profile use CSRF-protected HTML forms, not JSON APIs. The public evidence routes are read-only.
+
+## 9. External APIs
+[Free Dictionary API](https://dictionaryapi.dev/) — `https://api.dictionaryapi.dev/api/v2/entries/en/{word}`; no API key. Used for optional English word definitions, separate from scoring. The client uses a five-second timeout, a bounded 128-entry one-hour cache, validates words and caps response size. Missing definitions return 404; malformed/network/rate-limit responses return 503 with a safe message. Mocked tests exercise these cases. Source/license metadata are displayed when supplied. No payments or payment provider apply.
+
+## 10. Installation and run (Windows PowerShell)
+```powershell
+git clone https://github.com/zabatkaela/ELEC4-TypeMaster.git
+cd ELEC4-TypeMaster
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip list
+.\.venv\Scripts\python.exe -m scripts.seed
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m pipeline.run
+.\.venv\Scripts\python.exe app.py
+```
+Open http://127.0.0.1:5001. Stop with Ctrl+C. A POSIX shell may activate `.venv/bin/activate` and use `python` instead. No Node.js installation is needed. Do not run the baseline as the production app.
+
+## 11. Environment variables
+See [.env.example](.env.example). These variables must be exported in the shell or configured by the hosting platform; Flask does not automatically load this example file.
+
+| Variable | Purpose | Local behavior |
+|---|---|---|
+| `SECRET_KEY` | Flask session signing secret | If unset, creates a local random `instance/.session_secret` |
+| `COOKIE_SECURE` | Send session cookie only over HTTPS when set to `1` | `0` or unset for local HTTP; use `1` for public HTTPS |
+
+Do not commit `.env`, the instance database or session secrets.
+
+## 12. Database and sample data
+Default SQLite: `instance/typemaster.db`. Schema is initialized by AccountStore, TypingStore and ClassroomStore; seed metadata is initialized by the seed script.
+
+```mermaid
+erDiagram
+ USERS ||--o{ CLASSES : owns
+ USERS ||--o{ CLASS_MEMBERS : joins
+ CLASSES ||--o{ CLASS_MEMBERS : includes
+ USERS ||--o{ TYPING_SESSIONS : starts
+ USERS ||--o{ TEST_RESULTS : earns
+ TYPING_SESSIONS ||--o| TEST_RESULTS : produces
+ TEST_RESULTS ||--o{ CHARACTER_ERRORS : contains
+ USERS ||--o{ PIPELINE_RUNS : logs
+ USERS ||--o| SEED_ACCOUNTS : tracks
+```
+
+| Table | Main keys / fields | Verified local count at v1.5 |
+|---|---|---:|
+| users | id, unique email, password_hash, role, name, nickname, bio, auth_version | 43 |
+| classes | id, instructor_id, name, unique code | 21 |
+| class_members | class_id + student_id, joined_at | 40 |
+| typing_sessions | id, user_id, level, mode, duration, passage, started, finished | 124 |
+| test_results | id, unique session_id, user_id, WPM, accuracy, character counts | 124 |
+| character_errors | result_id + character, count | 827 |
+| pipeline_runs | id, user_id, status, stages JSON, source | 122 |
+| seed_accounts | seed_key, unique user_id | 40 |
+
+`python -m scripts.seed` generates 20 fictional student accounts and 20 fictional instructor accounts, 20 classes, 39 memberships and 120 simulated timed attempts through the actual pipeline on a fresh database. The counts above are the reported Windows database snapshot on November 28, 2026, before later CLI tests; they are not live-host counts. The passage bank is Python data (21 passages), not a table. Rerunning the seed produced zero new attempts. Existing unrelated records and passwords are preserved. No CSV import applies.
+
+| Role | Sample users | Email | Initial demo password |
+|---|---:|---|---|
+| Student | 20 | `sample.student01@typemaster.test` | `SampleStudent01!` |
+| Instructor | 20 | `sample.instructor01@typemaster.test` | `SampleInstructor01!` |
+
+Accounts are numbered 01–20 for each role. These intentionally public demo credentials are not for real accounts. Use fictional data only on a public demo. Sample results are simulated, not measured student performance.
+
+## 13. Testing
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+Coverage includes validation, scoring, account security, class permissions, analytics and PNG generation, seed counts/idempotence, API status/JSON, mocked external API, baseline comparison, and all six pipeline stages (positive, negative, boundary and polymorphism). The v1.6 Windows run passed 94 tests in 201.202 seconds; all six simulated pipeline stages completed without errors. v1.7 adds three regression tests for nested definition lookup and pipeline logs; run the complete suite after merging member contributions.
+
+[Saved test output](docs/test-results.txt) · [Comparison report](docs/comparison-results.json).
+
+![Local unit test evidence](docs/screenshots/test_results.png)
+
+## 14. Deployment
+**Status: not yet deployed.** A Python-capable free host with persistent SQLite storage and outbound access to the dictionary API is needed. Before publishing, confirm the chosen platform's current free limits and availability. Install `requirements.txt`, configure `SECRET_KEY` and `COOKIE_SECURE=1`, use the WSGI application `app:app` via the host's production runner, and run `python -m scripts.seed` against the host's database. Keep the app and seed command pointed at the same persistent instance directory. Verify registration, login, typing, class operations, external dictionary lookup, sample counts and architecture/compare pages. Record the actual URL and limits here, in the repository About section and in the class sign-up sheet. Local Flask development server is not a production server. Do not publish `ai-slop/app.py` as a running service.
+
+## 15. AI Slop vs. engineered comparison
+Original preserved baseline: `ai-slop/app.py`; compare with `/compare`. Run `python -m scripts.compare` to reproduce nine identical scoring contracts. Original 3/9 passed; engineered 9/9 passed. This is a scoring-contract comparison, not an HTTP latency benchmark. Baseline source is unchanged.
+
+| Before desktop | After desktop |
+|---|---|
+| ![Baseline desktop](docs/screenshots/before/before_desktop.png) | ![Engineered desktop](docs/screenshots/after/after_desktop.png) |
+
+| Before mobile | After mobile |
+|---|---|
+| ![Baseline mobile](docs/screenshots/before/before_mobile.png) | ![Engineered mobile](docs/screenshots/after/after_mobile.png) |
+
+![Comparative test output](docs/screenshots/comparison_test.png)
 
 | Criterion | Original baseline | Engineered system |
 |---|---|---|
@@ -120,9 +214,20 @@ Run `python -m scripts.compare` to test both actual scoring functions using the 
 | Error handling | Missing JSON keys or zero seconds can raise exceptions. | Validated requests, JSON errors, rollback and failure logs. |
 | Security | Unauthenticated scoring endpoint, client-provided time. | Hashed passwords, roles, CSRF, server time and session ownership; not proctored anti-cheat. |
 | Accessibility | Typing input label and live message exist; limited layout. | Semantic labels, keyboard focus, accessible theme/password controls; formal accessibility audit pending. |
-| Responsiveness | Fixed padding and flex stats; phone clipping observed in original evidence. | Responsive CSS and wrapping grids; matched screenshots still need verification. |
+| Responsiveness | Fixed padding and flex stats; phone clipping observed in original evidence. | Responsive CSS and wrapping grids; Before and after evidence is linked below. |
 | Performance | Small, stateless scoring function. | SQLite indexes, bounded analytics and dictionary cache; no measured speed comparison. |
-| Tests | No original test suite; 3/9 shared scoring contracts pass. | 9/9 shared scoring contracts pass; 91 full-system tests previously verified before v1.6. |
-| Documentation | Single starter and minimal run instructions. | README, pipeline diagram, architecture and reproducible comparison; final README pending. |
+| Tests | No original test suite; 3/9 shared scoring contracts pass. | 9/9 shared scoring contracts pass; 94 full-system tests passed on Windows at v1.6; v1.7 regression run pending. |
+| Documentation | Single starter and minimal run instructions. | README, pipeline diagram, architecture and reproducible comparison; structured project documentation. |
 
-Capture the improved typing screen at the same desktop and phone viewport dimensions as the original. Store as `docs/screenshots/after/after_desktop.png` and `after_mobile.png`. Use fictional demo accounts; do not capture passwords, private information or secrets. The comparison page reports missing images or size mismatches instead of fabricating evidence.
+
+## 16. AI usage disclosure
+ChatGPT was used to generate the initial baseline, assist with source code, UI design, test development, documentation and debugging. The concise baseline brief was: “Create a simple Python Flask typing speed and accuracy trainer with a timer, WPM and accuracy.” It was created in an ongoing project conversation, not an independently isolated fresh chat. The original code is preserved. The team runs the tests, checks actual behavior, reviews changes in GitHub and must be able to explain the code during defense. No AI-generated sample scores are represented as actual measured student performance. No other AI tools or optional skills are claimed without evidence.
+
+## 17. Contributors
+| Member | GitHub | Role / assigned responsibility |
+|---|---|---|
+| Kela Ashley Nicole Zabat | [zabatkaela](https://github.com/zabatkaela) | Project lead, full-stack implementation, integration and documentation |
+| Adrian Romeo Manangan | [adrianmanangan3-hash](https://github.com/adrianmanangan3-hash) | PR review; assigned typing computation tests (individual commit pending verification) |
+| Aaron Daniel Legayo | [AaronDaniel30](https://github.com/AaronDaniel30) | PR review; assigned sample credential tests (individual commit pending verification) |
+
+[Repository contributors and commit history](https://github.com/zabatkaela/ELEC4-TypeMaster/graphs/contributors). Individual contributions are credited according to actual merged commits; task assignments do not establish completed work.

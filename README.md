@@ -62,3 +62,13 @@ Instructors create, rename and delete their own classes; students join by an eig
 | GET | `/api/classes/1/leaderboard?level=beginner&duration=30` | — | `[{"rank":1,"student_id":2,"name":"Demo Student","wpm":40,"accuracy":95,"result_id":1}]` | Owner or enrolled student |
 
 JSON mutations require a valid session CSRF token in `X-CSRF-Token`. Errors are JSON with an `error` message. `classes` and `class_members` are created automatically in the existing database. The complete README, sample data, hosting and presentation evidence are still pending.
+
+## Progress history and Matplotlib (v1.4)
+
+The student-only Progress page reads existing SQLite `test_results` and `character_errors`. It separates timed and practice attempts, supports difficulty/duration filters, and displays average correct-character WPM, mean per-attempt accuracy, personal best, recent history, and three server-rendered Matplotlib PNG charts. Reports cover the latest 100 matching attempts; the total matching count is shown separately. Character error charts count final submitted mismatches, not corrected keystrokes. No new database tables or fake scores are needed. Personal reports use only the session user's ID; instructors continue to see class-level summaries through the classes module.
+
+| Method | Path | Request | Sample response | Role |
+|---|---|---|---|---|
+| GET | `/api/progress?mode=timed&level=beginner&duration=30` | Query parameters | `200 {"summary":{"count":0,"total_matching":0,"average_wpm":null,"average_accuracy":null,"best_wpm":null},"history":[],"errors":[],"filters":{"mode":"timed","level":"beginner","duration":"30"}}` | Student (own records) |
+
+`/student/progress/charts/wpm.png`, `accuracy.png`, and `errors.png` serve private non-cached PNGs with the same filters. `services/analytics.py` contains the SQL-backed aggregation and `services/progress_charts.py` renders charts with Matplotlib's Agg canvas. Install the updated requirements before running tests. Final exact package freeze, screenshots, and full README are still pending.

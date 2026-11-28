@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% block title %}Classes · TypeMaster{% endblock %}{% block content %}
+<link rel="stylesheet" href="{{ url_for('static',filename='css/classes.css') }}">
+<section class="class-workspace" id="class-workspace" data-role="{{ g.user.role }}" data-csrf="{{ csrf_token }}">
+<p class="eyebrow">CLASS WORKSPACE</p><h1>{% if g.user.role == 'instructor' %}Manage classes{% else %}My classes{% endif %}</h1>
+<p class="lead">{% if g.user.role == 'instructor' %}Create a class, share its code and monitor typing performance.{% else %}Join your instructor's class and compare your typing performance.{% endif %}</p>
+<div id="class-feedback" role="status" aria-live="polite"></div>
+<section class="panel class-section"><h2>{% if g.user.role == 'instructor' %}Create a class{% else %}Join a class{% endif %}</h2>
+<form id="class-form" class="class-form"><label for="class-input">{% if g.user.role == 'instructor' %}Class name{% else %}Class code{% endif %}</label><input id="class-input" required minlength="{{ 2 if g.user.role == 'instructor' else 8 }}" maxlength="{{ 80 if g.user.role == 'instructor' else 8 }}" placeholder="{{ 'e.g. BSIT IV – C' if g.user.role == 'instructor' else '8-character code' }}"><button class="button" type="submit">{{ 'Create class' if g.user.role == 'instructor' else 'Join class' }}</button></form>
+{% if g.user.role == 'student' %}<p class="muted">Joining shares your name and typing scores (including previous timed tests) with the class instructor and your best comparable scores with classmates. You can leave at any time.</p>{% endif %}</section>
+<section class="class-section"><h2>Your classes</h2><div id="class-list" class="cards" aria-live="polite">Loading classes…</div></section>
+<section id="class-details" class="panel class-section" hidden><h2 id="selected-name"></h2>
+{% if g.user.role == 'instructor' %}<form id="rename-form" class="class-form"><label for="rename-input">Edit class name</label><input id="rename-input" required minlength="2" maxlength="80"><button class="secondary" type="submit">Save name</button></form><h2>Enrolled students</h2><p class="muted">Averages across all timed tests, including earlier results.</p><div id="class-members" class="table-scroll"></div>{% endif %}
+<h2>Class leaderboard</h2><p class="muted">Best timed result per student at the selected difficulty and duration. Ranked by WPM, then accuracy, then earliest result. Practice attempts are excluded.</p>
+<form id="ranking-form" class="ranking-form"><label>Difficulty<select id="ranking-level"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label><label>Duration<select id="ranking-duration"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60" selected>60 seconds</option><option value="120">120 seconds</option></select></label><button type="submit" class="secondary">Show rankings</button></form>
+<div id="leaderboard" class="table-scroll" aria-live="polite"></div><button class="secondary class-danger" id="remove-class" type="button">{{ 'Delete class' if g.user.role == 'instructor' else 'Leave class' }}</button></section></section>
+<script src="{{ url_for('static',filename='js/classes.js') }}" defer></script>{% endblock %}

@@ -72,6 +72,26 @@ class TestSeed(unittest.TestCase):
                 self.assertEqual(db.execute('SELECT COUNT(*) FROM users').fetchone()[0],1)
                 self.assertEqual(db.execute('SELECT COUNT(*) FROM test_results').fetchone()[0],0)
 
+    def test_sample_emails_are_unique(self):
+        emails = [
+            sample_email(role, index)
+            for role in ('student', 'instructor')
+            for index in range(1, 21)
+        ]
+
+        self.assertEqual(len(emails), 40)
+        self.assertEqual(len(set(emails)), 40)
+
+    def test_sample_passwords_are_unique_and_at_least_8_characters(self):
+        passwords = [
+            sample_password(role, index)
+            for role in ('student', 'instructor')
+            for index in range(1, 21)
+        ]
+
+        self.assertEqual(len(passwords), 40)
+        self.assertEqual(len(set(passwords)), 40)
+        self.assertTrue(all(len(password) >= 8 for password in passwords))
 
 if __name__=='__main__':
     unittest.main()

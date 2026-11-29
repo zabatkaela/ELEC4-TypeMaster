@@ -3,7 +3,7 @@
 CS-27 · ELEC4 Python Case Study · Pangasinan State University · BSIT IV, SY 2026–2027.
 A Python web application for practicing typing, measuring speed and accuracy, and monitoring class performance.
 
-**Live URL:** Pending deployment. Local: http://127.0.0.1:5001. [Repository](https://github.com/zabatkaela/ELEC4-TypeMaster).
+**Live URL:** [TypeMaster on Render](https://typemaster-psu.onrender.com). Local: http://127.0.0.1:5001. [Repository](https://github.com/zabatkaela/ELEC4-TypeMaster).
 
 ## 2. Problem, objectives and intended users
 Students need repeatable typing exercises and actionable feedback; instructors need comparable class performance summaries. TypeMaster provides timed and untimed exercises, calculates scores consistently on the backend, tracks progress and character errors, and supports class enrollment and leaderboards. Intended users are students and instructors. It is a practice tool, not a proctored examination or standardized typing certification.
@@ -32,7 +32,7 @@ The student dashboard summarizes timed attempts; the progress page filters the l
 | Charts | Matplotlib 3.10.8+ (local installation reported 3.11.2), Agg backend |
 | Testing | Python unittest, unittest.mock, Flask test client |
 | External service | Free Dictionary API via urllib |
-| Hosting | Pending; use a free Python-capable host with persistent storage |
+| Hosting | Render Free, Singapore region, Python 3.14.10 and Gunicorn |
 
 Direct Python dependencies are in [requirements.txt](requirements.txt). The local `pip freeze` output is [docs/installed-packages.txt](docs/installed-packages.txt), including transitive dependencies. The exact installed list depends on platform and Python version. Standard-library modules (sqlite3, json, hashlib, secrets, urllib, pathlib, unittest, collections, abc, time) require no separate pip installation.
 
@@ -184,14 +184,38 @@ Accounts are numbered 01–20 for each role. These intentionally public demo cre
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
-Coverage includes validation, scoring, account security, class permissions, analytics and PNG generation, seed counts/idempotence, API status/JSON, mocked external API, baseline comparison, and all six pipeline stages (positive, negative, boundary and polymorphism). The v1.6 Windows run passed 94 tests in 201.202 seconds; all six simulated pipeline stages completed without errors. v1.7 adds three regression tests for nested definition lookup and pipeline logs; run the complete suite after merging member contributions.
+Coverage includes validation, scoring, account security, class permissions, analytics and PNG generation, seed counts/idempotence, API status/JSON, mocked external API, baseline comparison, and all six pipeline stages (positive, negative, boundary and polymorphism). The final integrated Windows run passed 101 tests in 203.302 seconds; all six simulated pipeline stages completed without errors. All member test contributions are merged. The integrated test run recorded zero failures and zero errors.
 
 [Saved test output](docs/test-results.txt) · [Comparison report](docs/comparison-results.json).
 
 ![Local unit test evidence](docs/screenshots/test_results.png)
 
 ## 14. Deployment
-**Status: not yet deployed.** A Python-capable free host with persistent SQLite storage and outbound access to the dictionary API is needed. Before publishing, confirm the chosen platform's current free limits and availability. Install `requirements.txt`, configure `SECRET_KEY` and `COOKIE_SECURE=1`, use the WSGI application `app:app` via the host's production runner, and run `python -m scripts.seed` against the host's database. Keep the app and seed command pointed at the same persistent instance directory. Verify registration, login, typing, class operations, external dictionary lookup, sample counts and architecture/compare pages. Record the actual URL and limits here, in the repository About section and in the class sign-up sheet. Local Flask development server is not a production server. Do not publish `ai-slop/app.py` as a running service.
+
+**Status: Live on Render Free.**
+
+**Public URL:** [https://typemaster-psu.onrender.com](https://typemaster-psu.onrender.com)
+
+- Repository branch: main.
+- Configuration: [render.yaml](render.yaml).
+- Runtime: Python 3.14.10, Singapore region.
+- Build: `pip install -r requirements.txt`.
+- Startup: `python -m scripts.seed`, random session secret generation, and Gunicorn serving `app:app`.
+- Secure HTTPS cookies are enabled through `COOKIE_SECURE=1`.
+- Matplotlib uses the Agg backend.
+- The unreviewed AI baseline is not deployed as a working application.
+
+Live verification covered registration, student and instructor login, typing scores, error analysis, progress charts, dictionary lookup, class operations, leaderboard, profile editing, pipeline display and evidence pages.
+
+### Free hosting limitations
+
+Render Free provides 750 instance hours per workspace each month and spins down after 15 minutes of inactivity. Cold starts may delay requests. SQLite is stored on an ephemeral filesystem, so new registrations, profile changes and typing records are lost on service restart, redeployment or spin-down.
+
+The automatic seed script recreates 20 fictional students, 20 fictional instructors and sample typing records on a fresh database. It does not back up or restore user-created records. Use fictitious data only. Permanent production persistence is outside the current free deployment.
+
+Open the website several minutes before the presentation and verify sample accounts. Monitor the workspace bandwidth and build-minute quotas. No paid database or paid instance is configured.
+
+Reference: [Render Free Tier documentation](https://render.com/docs/free).
 
 ## 15. AI Slop vs. engineered comparison
 Original preserved baseline: `ai-slop/app.py`; compare with `/compare`. Run `python -m scripts.compare` to reproduce nine identical scoring contracts. Original 3/9 passed; engineered 9/9 passed. This is a scoring-contract comparison, not an HTTP latency benchmark. Baseline source is unchanged.
@@ -216,7 +240,7 @@ Original preserved baseline: `ai-slop/app.py`; compare with `/compare`. Run `pyt
 | Accessibility | Typing input label and live message exist; limited layout. | Semantic labels, keyboard focus, accessible theme/password controls; formal accessibility audit pending. |
 | Responsiveness | Fixed padding and flex stats; phone clipping observed in original evidence. | Responsive CSS and wrapping grids; Before and after evidence is linked below. |
 | Performance | Small, stateless scoring function. | SQLite indexes, bounded analytics and dictionary cache; no measured speed comparison. |
-| Tests | No original test suite; 3/9 shared scoring contracts pass. | 9/9 shared scoring contracts pass; 94 full-system tests passed on Windows at v1.6; v1.7 regression run pending. |
+| Tests | No original test suite; 3/9 shared scoring contracts pass. | 9/9 shared scoring contracts pass; 101 integrated unit tests passed on Windows. |
 | Documentation | Single starter and minimal run instructions. | README, pipeline diagram, architecture and reproducible comparison; structured project documentation. |
 
 
@@ -227,7 +251,9 @@ ChatGPT was used to generate the initial baseline, assist with source code, UI d
 | Member | GitHub | Role / assigned responsibility |
 |---|---|---|
 | Kela Ashley Nicole Zabat | [zabatkaela](https://github.com/zabatkaela) | Project lead, full-stack implementation, integration and documentation |
-| Adrian Romeo Manangan | [adrianmanangan3-hash](https://github.com/adrianmanangan3-hash) | PR review; assigned typing computation tests (individual commit pending verification) |
-| Aaron Daniel Legayo | [AaronDaniel30](https://github.com/AaronDaniel30) | PR review; assigned sample credential tests (individual commit pending verification) |
+| Adrian Romeo Manangan | [adrianmanangan3-hash](https://github.com/adrianmanangan3-hash) | PR review and typing accuracy and character error unit tests |
+| Aaron Daniel Legayo | [AaronDaniel30](https://github.com/AaronDaniel30) | Sample email and password credential validation unit tests |
 
 [Repository contributors and commit history](https://github.com/zabatkaela/ELEC4-TypeMaster/graphs/contributors). Individual contributions are credited according to actual merged commits; task assignments do not establish completed work.
+
+![GitHub contributors](docs/screenshots/github_contributers.png)

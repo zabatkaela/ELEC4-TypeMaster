@@ -46,3 +46,15 @@ class TestTypingEngine(unittest.TestCase):
         self.assertEqual(result['errors'], {'a': 4})
         self.assertEqual(result['accuracy'], 0)
         self.assertEqual(result['incorrect'], 4)
+
+    def test_decimal_rounding(self):
+        result = self.engine.score('abc', 'abx', 7)
+        self.assertEqual(result['wpm'], 3.43)
+        self.assertEqual(result['gross_wpm'], 5.14)
+        self.assertEqual(result['accuracy'], 66.67)
+
+    def test_space_character_error(self):
+        result = self.engine.score('a b', 'axb', 30)
+        self.assertEqual(result['errors'], {' ': 1})
+        self.assertEqual(result['correct'], 2)
+        self.assertEqual(result['incorrect'], 1)

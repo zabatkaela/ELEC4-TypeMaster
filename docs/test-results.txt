@@ -85,11 +85,13 @@ test_sample_passwords_are_unique_and_at_least_8_characters (test_seed.TestSeed.t
 test_all_characters_incorrect (test_typing_engine.TestTypingEngine.test_all_characters_incorrect) ... ok
 test_bad_text (test_typing_engine.TestTypingEngine.test_bad_text) ... ok
 test_bad_time (test_typing_engine.TestTypingEngine.test_bad_time) ... ok
+test_decimal_rounding (test_typing_engine.TestTypingEngine.test_decimal_rounding) ... ok
 test_empty (test_typing_engine.TestTypingEngine.test_empty) ... ok
 test_errors (test_typing_engine.TestTypingEngine.test_errors) ... ok
 test_partial (test_typing_engine.TestTypingEngine.test_partial) ... ok
 test_perfect (test_typing_engine.TestTypingEngine.test_perfect) ... ok
 test_repeated_incorrect_characters (test_typing_engine.TestTypingEngine.test_repeated_incorrect_characters) ... ok
+test_space_character_error (test_typing_engine.TestTypingEngine.test_space_character_error) ... ok
 test_api_flow (test_typing_routes.TestTypingRoutes.test_api_flow) ... ok
 test_instructor_forbidden (test_typing_routes.TestTypingRoutes.test_instructor_forbidden) ... ok
 test_invalid_and_csrf (test_typing_routes.TestTypingRoutes.test_invalid_and_csrf) ... ok
@@ -101,6 +103,6 @@ test_save_and_history (test_typing_store.TestTypingStore.test_save_and_history) 
 test_wrong_owner (test_typing_store.TestTypingStore.test_wrong_owner) ... ok
 
 ----------------------------------------------------------------------
-Ran 101 tests in 203.302s
+Ran 103 tests in 189.023s
 
 OK

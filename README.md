@@ -184,7 +184,7 @@ Accounts are numbered 01–20 for each role. These intentionally public demo cre
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
-Coverage includes validation, scoring, account security, class permissions, analytics and PNG generation, seed counts/idempotence, API status/JSON, mocked external API, baseline comparison, and all six pipeline stages (positive, negative, boundary and polymorphism). The final integrated Windows run passed 101 tests in 203.302 seconds; all six simulated pipeline stages completed without errors. All member test contributions are merged. The integrated test run recorded zero failures and zero errors.
+Coverage includes validation, scoring, account security, class permissions, analytics and PNG generation, seed counts/idempotence, API status/JSON, mocked external API, baseline comparison, and all six pipeline stages (positive, negative, boundary and polymorphism). The final integrated Windows run passed 103 tests in 189.023 seconds; all six simulated pipeline stages completed without errors. All member test contributions are merged. The integrated test run recorded zero failures and zero errors.
 
 [Saved test output](docs/test-results.txt) · [Comparison report](docs/comparison-results.json).
 
@@ -240,7 +240,7 @@ Original preserved baseline: `ai-slop/app.py`; compare with `/compare`. Run `pyt
 | Accessibility | Typing input label and live message exist; limited layout. | Semantic labels, keyboard focus, accessible theme/password controls; formal accessibility audit pending. |
 | Responsiveness | Fixed padding and flex stats; phone clipping observed in original evidence. | Responsive CSS and wrapping grids; Before and after evidence is linked below. |
 | Performance | Small, stateless scoring function. | SQLite indexes, bounded analytics and dictionary cache; no measured speed comparison. |
-| Tests | No original test suite; 3/9 shared scoring contracts pass. | 9/9 shared scoring contracts pass; 101 integrated unit tests passed on Windows. |
+| Tests | No original test suite; 3/9 shared scoring contracts pass. | 9/9 shared scoring contracts pass; 103 integrated unit tests passed on Windows. |
 | Documentation | Single starter and minimal run instructions. | README, pipeline diagram, architecture and reproducible comparison; structured project documentation. |
 
 
@@ -250,9 +250,11 @@ ChatGPT was used to generate the initial baseline, assist with source code, UI d
 ## 17. Contributors
 | Member | GitHub | Role / assigned responsibility |
 |---|---|---|
-| Kela Ashley Nicole Zabat | [zabatkaela](https://github.com/zabatkaela) | Project lead, full-stack implementation, integration and documentation |
+| Kaela Ashley Nicole Zabat | [zabatkaela](https://github.com/zabatkaela) | Project lead, system development and documentation |
 | Adrian Romeo Manangan | [adrianmanangan3-hash](https://github.com/adrianmanangan3-hash) | PR review and typing accuracy and character error unit tests |
 | Aaron Daniel Legayo | [AaronDaniel30](https://github.com/AaronDaniel30) | Sample email and password credential validation unit tests |
+
+Additional test contributor: [catinguelmikko](https://github.com/catinguelmikko) - Decimal rounding and space character error unit tests (PR #15).
 
 [Repository contributors and commit history](https://github.com/zabatkaela/ELEC4-TypeMaster/graphs/contributors). Individual contributions are credited according to actual merged commits; task assignments do not establish completed work.
 

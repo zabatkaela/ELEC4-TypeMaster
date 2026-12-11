@@ -45,3 +45,36 @@ class TestClassroomRoutes(unittest.TestCase):
         self.assertEqual(self.client.post('/api/classes',json={'name':'Valid name'}).status_code,400)
         self.assertEqual(self.call('POST','/api/classes',{'name':''}).status_code,400)
         self.assertEqual(self.call('POST','/api/classes',[]).status_code,400)
+
+    def test_monthly_endpoint(self):
+        self.login(self.teacher)
+        c=self.call('POST','/api/classes',{'name':'Monthly class'}).json
+        url=f"/api/classes/{c['id']}/monthly?month=2026-12&level=beginner&duration=30"
+        self.assertEqual(self.client.get(url).status_code,200)
+        self.assertEqual(self.client.get(url).json['students'],[])
+        self.assertEqual(self.client.get(url.replace('2026-12','invalid')).status_code,400)
+        self.login(self.student)
+        self.assertEqual(self.client.get(url).status_code,403)
+        self.call('POST','/api/class-memberships',{'code':c['code']})
+        self.assertEqual(self.client.get(url).json['students'][0]['trend'],'No tests')
+
+    def test_monthly_csv_owner_only(self):
+        self.login(self.teacher)
+        c=self.call('POST','/api/classes',{'name':'Export class'}).json
+        url=f"/api/classes/{c['id']}/monthly.csv?month=2026-12&level=beginner&duration=30"
+        self.login(self.student)
+        self.call('POST','/api/class-memberships',{'code':c['code']})
+        self.assertEqual(self.client.get(url).status_code,403)
+        print_url=url.replace('/api/classes/','/classes/').replace('/monthly.csv','/monthly-report')
+        self.assertEqual(self.client.get(print_url).status_code,403)
+        self.login(self.other)
+        self.assertEqual(self.client.get(url).status_code,403)
+        self.login(self.teacher)
+        self.assertIn(b'Monthly class performance',self.client.get(print_url).data)
+        response=self.client.get(url)
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(response.mimetype,'text/csv')
+        self.assertIn('attachment',response.headers['Content-Disposition'])
+        self.assertIn('no-store',response.headers['Cache-Control'])
+        self.assertIn(b'Student Demo',response.data)
+        self.assertEqual(self.client.get(url.replace('2026-12','bad')).status_code,400)

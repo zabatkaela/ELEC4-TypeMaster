@@ -24,3 +24,12 @@ def dictionary():
         return jsonify(current_app.extensions['dictionary'].lookup(request.args.get('word','')))
     except DictionaryError as exc:
         return jsonify(error=str(exc)),exc.status
+
+@pipeline_api.post('/api/pipeline-runs/simulate')
+def simulate():
+    if not g.user:
+        return jsonify(error='Log in first.'),401
+    from services.pipeline_demo import simulate as run_demo
+    response=jsonify(run_demo())
+    response.headers['Cache-Control']='private, no-store'
+    return response

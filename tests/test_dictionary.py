@@ -59,3 +59,30 @@ class TestDictionary(unittest.TestCase):
         with self.assertRaises(DictionaryError) as error:
             self.service.lookup('type')
         self.assertEqual(error.exception.status, 503)
+
+    @patch('services.dictionary.urlopen')
+    def test_multiple_meanings_include_modern_computer_sense(self, request):
+        historical = 'A person employed to perform computations; one who computes.'
+        modern = 'A programmable electronic device that performs calculations.'
+        payload = [{'meanings': [{'partOfSpeech': 'noun', 'definitions': [
+            {'definition': historical}, {'definition': modern}]}]},
+            {'meanings': [{'partOfSpeech': 'noun', 'definitions': [
+                {'definition': modern}, {'definition': '   '}]}]}]
+        request.return_value.__enter__.return_value.read.return_value = json.dumps(payload).encode()
+        result = self.service.lookup('computer')
+        self.assertEqual(result['definition'], historical)  # legacy API field
+        self.assertEqual(result['definitions'], [
+            {'definition': historical, 'part_of_speech': 'noun'},
+            {'definition': modern, 'part_of_speech': 'noun'}])
+        self.assertEqual(self.service.lookup('computer')['definitions'], result['definitions'])
+
+    @patch('services.dictionary.urlopen')
+    def test_multiple_parts_of_speech_and_sources(self, request):
+        payload = [None, {'meanings': [{'partOfSpeech': 'noun', 'definitions': [
+            {'definition': 'A kind or category.'}]}], 'sourceUrls': ['https://example.test/noun']},
+            {'meanings': [{'partOfSpeech': 'verb', 'definitions': [
+                {}, {'definition': 'To enter text.'}]}], 'sourceUrls': ['https://example.test/verb']}]
+        request.return_value.__enter__.return_value.read.return_value = json.dumps(payload).encode()
+        result = self.service.lookup('type')
+        self.assertEqual([x['part_of_speech'] for x in result['definitions']], ['noun', 'verb'])
+        self.assertEqual(result['source_urls'], ['https://example.test/noun', 'https://example.test/verb'])

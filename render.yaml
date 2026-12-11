@@ -8,6 +8,7 @@ services:
     buildCommand: pip install -r requirements.txt
     startCommand: >-
       python -m scripts.seed &&
+      python -m scripts.seed_monthly &&
       export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')" &&
       exec gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --timeout 120
     envVars:

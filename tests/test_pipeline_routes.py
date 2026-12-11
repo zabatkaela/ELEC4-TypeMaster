@@ -33,3 +33,15 @@ class TestPipelineRoutes(unittest.TestCase):
             self.assertEqual(response.status_code,200); self.assertEqual(response.json['word'],'hello')
         with patch.object(self.app.extensions['dictionary'],'lookup',side_effect=DictionaryError('Unavailable',503)):
             self.assertEqual(self.client.get('/api/dictionary?word=hello').status_code,503)
+
+    def test_manual_simulation_endpoint(self):
+        with self.client.session_transaction() as session: token=session['csrf']
+        url='/api/pipeline-runs/simulate'
+        self.assertEqual(self.client.post(url,json={},headers={'X-CSRF-Token':token}).status_code,401)
+        self.login()
+        self.assertEqual(self.client.post(url,json={}).status_code,400)
+        response=self.client.post(url,json={},headers={'X-CSRF-Token':token})
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(len(response.json['pipeline']['stages']),6)
+        self.assertIsNone(self.client.get('/api/pipeline-runs/latest').json)
+        self.assertEqual(self.app.extensions['typing'].history(self.user.id),[])

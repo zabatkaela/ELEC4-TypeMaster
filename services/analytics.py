@@ -3,6 +3,7 @@ import sqlite3
 from collections import Counter
 from contextlib import closing
 from services.typing_store import PASSAGES, DURATIONS
+from services.coaching import coaching
 
 
 class AnalyticsError(ValueError):
@@ -54,5 +55,6 @@ class ProgressAnalytics:
                    'best_wpm':max((r['wpm'] for r in rows), default=None)}
         top = [{'character':ch, 'count':amount} for ch,amount in
                sorted(errors.items(),key=lambda item:(-item[1],item[0]))[:12]]
+        filters = {'mode':mode,'level':level,'duration':duration}
         return {'summary':summary, 'history':rows, 'errors':top,
-                'filters':{'mode':mode,'level':level,'duration':duration}}
+                'filters':filters, 'coaching':coaching(summary, errors, filters)}

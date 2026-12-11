@@ -48,3 +48,11 @@ class TestProgressRoutes(unittest.TestCase):
         self.assertEqual(self.client.get('/api/progress').status_code,403)
         self.assertEqual(self.client.get('/student/progress').status_code,403)
         self.assertEqual(self.client.get('/student/progress/charts/errors.png').status_code,403)
+
+    def test_coaching_page_and_privacy(self):
+        self.login(self.student)
+        self.assertIn(b'Keyboard error heatmap',self.client.get('/student/progress').data)
+        self.assertTrue(self.client.get('/api/progress').json['coaching']['has_attempts'])
+        self.login(self.other)
+        self.assertFalse(self.client.get('/api/progress').json['coaching']['has_attempts'])
+        self.assertEqual(self.client.get('/api/progress').json['coaching']['focus'],[])

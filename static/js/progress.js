@@ -10,3 +10,6 @@ if (mode && duration) {
   mode.addEventListener('change', sync);
   sync();
 }
+
+const historyBody=document.querySelector('.progress-history tbody');
+if(historyBody)window.paginate(Array.from(historyBody.rows),document.getElementById('progress-pages'),rows=>historyBody.replaceChildren(...rows));

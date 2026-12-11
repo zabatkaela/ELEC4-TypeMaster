@@ -21,6 +21,7 @@
 <article><p class="muted">{{ label }}</p><strong>{{ s[key] if s[key] is not none else '—' }}</strong> <span class="muted">{{ unit }}</span></article>
 {% endfor %}
 </div>
+<section class="panel coaching-panel"><h2>Your learning recommendations</h2><p class="muted">Rule-based guidance from the matching attempts above, not an AI prediction.</p><p>{{ data.coaching.advice }}</p>{% if data.coaching.focus %}<p><strong>Practice these keys:</strong> {% for item in data.coaching.focus %}<span class="focus-key">{{ item.key }} · {{ item.count }}</span> {% endfor %}</p>{% endif %}<p><strong>Suggested next timed test:</strong> {{ data.coaching.level|capitalize }} · {{ data.coaching.duration }} seconds.</p><a class="button" href="{{ url_for('typing.page') }}">Start typing</a></section>
 {% if not data.history %}
 <section class="panel progress-empty"><h2>No matching attempts yet</h2><p>Try changing the filters or complete a typing exercise to start tracking your progress.</p><a class="button" href="{{ url_for('typing.page') }}">Start typing</a></section>
 {% else %}
@@ -31,9 +32,10 @@
 <article><h2>Most frequent errors</h2><p class="muted">Expected characters that were mistyped in these attempts. Corrected keystrokes are not counted.</p>
 {% if data.errors %}<ul class="error-counts">{% for item in data.errors %}<li><span>{{ character_label(item.character) }}</span><strong>{{ item.count }}</strong></li>{% endfor %}</ul>{% else %}<p>No recorded character errors.</p>{% endif %}</article>
 </div>
+<section class="panel"><h2>Keyboard error heatmap</h2><p class="muted">Counts of expected keys mistyped in the selected attempts; case is combined. Darker keys have more recorded errors, not a higher error rate. Punctuation and extra characters remain in the error analysis above.</p><div class="error-keyboard" aria-label="Keyboard error counts">{% for row in data.coaching.keyboard %}<div class="error-key-row">{% for key in row %}<div class="error-key error-key-{{ key.intensity }}{% if key.key == ' ' %} error-space{% endif %}" title="{{ key.label }}: {{ key.count }} errors"><strong>{{ key.label }}</strong><small>{{ key.count }}</small></div>{% endfor %}</div>{% endfor %}</div><p class="muted heat-legend">0 = no recorded errors · light to dark = increasing counts</p></section>
 <section class="panel progress-history"><h2>Attempt history</h2><div class="progress-table" tabindex="0" role="region" aria-label="Attempt history, scroll horizontally if needed"><table><thead><tr><th scope="col">Date (UTC)</th><th scope="col">Level</th><th scope="col">Duration</th><th scope="col">WPM</th><th scope="col">Accuracy</th><th scope="col">Correct</th><th scope="col">Errors</th></tr></thead><tbody>
 {% for row in data.history|reverse %}<tr><td>{{ row.created_at }}</td><td>{{ row.level|capitalize }}</td><td>{{ row.duration ~ 's' if row.mode=='timed' else row.seconds ~ 's elapsed' }}</td><td>{{ row.wpm }}</td><td>{{ row.accuracy }}%</td><td>{{ row.correct }}</td><td>{{ row.incorrect }}</td></tr>{% endfor %}
-</tbody></table></div></section>
+</tbody></table></div><nav id="progress-pages" class="pagination" aria-label="Attempt history pages" hidden></nav></section>
 {% endif %}
 <a href="{{ url_for('typing.page') }}">← Back to typing</a>
 {% endif %}

@@ -22,6 +22,10 @@ Students need repeatable typing exercises and actionable feedback; instructors n
 
 The student dashboard summarizes timed attempts; the progress page filters the latest 100 matching attempts and shows the total separately. Class rankings use each student's best nonempty timed result at the selected difficulty/duration, sorted by WPM, accuracy and earliest result ID. Class enrollment shares name and historical/current timed performance with the instructor; class deletion preserves individual results. The student and instructor dashboards expose only authorized data. Personal bio is private; role/email are fixed; passwords are salted PBKDF2 hashes and password changes invalidate previous sessions. Theme is stored per browser.
 
+**Post-presentation revisions:** monthly class rankings and analytics compare average WPM/accuracy for identical timed-test settings, using UTC months and current class membership. Both roles can view the monthly leaderboard; students with no matching tests are unranked. Long class, member, ranking and history lists use 10-record client-side pagination within existing API/history limits. The manual Pipeline button runs all six stages in a disposable SQLite database, without modifying actual scores. Vocabulary lookup lists distinct provider definitions with their parts of speech (additional meanings can be expanded) and includes pronunciation audio (HTTPS provider URL) and browser speech fallback when available.
+
+**Learning and reporting enhancements:** the Progress page now gives rule-based practice recommendations and a keyboard heatmap using expected-character error counts (case combined, latest matching attempts). Class lists and rankings support search and sorting before pagination. Monthly analytics include top performers, most improved, largest decline and up to six months of comparable class averages (no tests shown as missing). Instructors can export the full selected monthly report as CSV or open a printable report. No schema changes are required.
+
 ## 4. Tech stack
 | Layer | Technology |
 |---|---|
@@ -81,12 +85,12 @@ flowchart LR
 | Exponentiation `**` | `pipeline/runner.py: execute` | Convert elapsed seconds into milliseconds using 10**3 |
 | Strings, numbers, string methods | `services/accounts.py: AccountStore.register`; `pipeline/clean.py: Clean.run` | Normalize email/name and line endings |
 | `if`, `if-else`, `if-elif-else` | `routes/profile.py: page`; `services/typing_engine.py: TypingEngine.score` | Route profile/password actions and count character matches |
-| `for`, `while`, `break`, `continue` | `services/dictionary.py: _first_definition, DictionaryService.lookup`; `services/classrooms.py: ClassroomStore.leaderboard` | Traverse definition branches, stop on first valid sense, evict cache entries, skip duplicate rankings |
+| `for`, `while`, `break`, `continue` | `services/dictionary.py: _definition_paths, DictionaryService.lookup`; `services/classrooms.py: ClassroomStore.leaderboard` | Traverse definition branches, stop on first usable audio URL, evict cache entries, skip duplicate rankings |
 | Lists, tuples, dictionaries | `services/analytics.py: ProgressAnalytics.report`; `pipeline/runner.py: STAGES, execute` | SQL result lists, stage tuple and structured reports |
 | Functions, modules, sets | `pipeline/*.py: run`; `services/classrooms.py: ClassroomStore.leaderboard` | Modular stages and set-based ranking deduplication |
 | Exceptions | `services/typing_engine.py: TypingError`; `services/accounts.py: AccountError, DuplicateEmail`; `services/dictionary.py: DictionaryError` | Domain validation and API failure handling |
 | File input/output | `scripts/compare.py: baseline_function, main`; `routes/evidence.py: comparison, dimensions` | Read preserved source/PNG headers and write/read JSON comparison report |
-| Recursion | `services/dictionary.py: _first_definition` | Bounded depth-first search of nested entries → meanings → definitions, preserving entry metadata and skipping empty senses |
+| Recursion | `services/dictionary.py: _definition_paths` | Bounded depth-first search of nested entries → meanings → definitions, preserving entry metadata and skipping empty senses |
 | `try-except-else-finally` | `pipeline/runner.py: execute` | Log stage success only on successful return, failures on exceptions, and elapsed time in both cases |
 | Classes, objects, constructors, instance variables and methods | `services/accounts.py: AccountStore.__init__, register`; `models/user.py: User` | Domain and persistence objects |
 | Protected/private attributes | `services/accounts.py: AccountStore._path`; `services/dictionary.py: DictionaryService.__cache` | Internal database path convention and name-mangled cache |
@@ -114,8 +118,12 @@ All JSON endpoints require an authenticated session. JSON mutations require `X-C
 | GET | `/api/classes/1/leaderboard` | Comparable rankings | `?level=beginner&duration=30` | 200 `[{"rank":1,"student_id":2,"name":"Demo Student","wpm":40,"accuracy":95,"result_id":1}]` | Owner or enrolled student |
 | GET | `/api/pipeline-runs/latest` | Own latest pipeline log | — | 200 `null` or `{"id":1,"status":"done","stages":[...],"source":"web","created_at":"..."}` | Both |
 | GET | `/api/dictionary` | Vocabulary lookup | `?word=accuracy` | 200 `{"word":"accuracy","definition":"...","part_of_speech":"noun","cached":false,"source":"https://dictionaryapi.dev/"}` | Both |
+| GET | `/api/classes/1/monthly` | Monthly comparable rankings and analytics | `?month=2026-12&level=beginner&duration=30` | 200 JSON with `students`, `summary`, `month`, `previous_month`, `history` | Owner or enrolled student |
+| POST | `/api/pipeline-runs/simulate` | Run isolated six-stage sample pipeline | `{}` plus CSRF header | 200 JSON with `simulation`, `result`, `pipeline` | Both |
 
 Private PNG charts are available at `/student/progress/charts/wpm.png`, `/student/progress/charts/accuracy.png`, and `/student/progress/charts/errors.png`. Registration, login and profile use CSRF-protected HTML forms, not JSON APIs. The public evidence routes are read-only.
+
+The monthly CSV export (`GET /api/classes/<id>/monthly.csv`) and printable report (`GET /classes/<id>/monthly-report`) use the same month, level and duration filters. Only the class owner may export; the CSV contains the full monthly result, independent of the local search and page. Spreadsheet formula-like student names are neutralized. The personal progress API adds `coaching` data. Existing response fields are retained. Dictionary responses also include a `definitions` list of distinct senses and their parts of speech, plus optional `phonetic` and `audio_url` fields. The legacy single-definition field is retained for compatibility.
 
 ## 9. External APIs
 [Free Dictionary API](https://dictionaryapi.dev/) — `https://api.dictionaryapi.dev/api/v2/entries/en/{word}`; no API key. Used for optional English word definitions, separate from scoring. The client uses a five-second timeout, a bounded 128-entry one-hour cache, validates words and caps response size. Missing definitions return 404; malformed/network/rate-limit responses return 503 with a safe message. Mocked tests exercise these cases. Source/license metadata are displayed when supplied. No payments or payment provider apply.
@@ -133,6 +141,8 @@ python -m venv .venv
 .\.venv\Scripts\python.exe app.py
 ```
 Open http://127.0.0.1:5001. Stop with Ctrl+C. A POSIX shell may activate `.venv/bin/activate` and use `python` instead. No Node.js installation is needed. Do not run the baseline as the production app.
+
+For a monthly comparison demonstration, run `python -m scripts.seed_monthly` after the normal seed (or use the virtual environment Python executable shown above). It adds up to 40 synthetic timed results to reserved sample accounts for the current and previous UTC month; repeat runs for the same months do not duplicate results. Existing real records are untouched. Render configuration runs this after the standard seed.
 
 ## 11. Environment variables
 See [.env.example](.env.example). These variables must be exported in the shell or configured by the hosting platform; Flask does not automatically load this example file.
@@ -181,10 +191,12 @@ erDiagram
 Accounts are numbered 01–20 for each role. These intentionally public demo credentials are not for real accounts. Use fictional data only on a public demo. Sample results are simulated, not measured student performance.
 
 ## 13. Testing
+Revision verification: All 122 automated tests passed on Windows in 206.281 seconds. All 12 manual functionality checks passed.
+
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
-Coverage includes validation, scoring, account security, class permissions, analytics and PNG generation, seed counts/idempotence, API status/JSON, mocked external API, baseline comparison, and all six pipeline stages (positive, negative, boundary and polymorphism). The final integrated Windows run passed 103 tests in 189.023 seconds; all six simulated pipeline stages completed without errors. All member test contributions are merged. The integrated test run recorded zero failures and zero errors.
+Coverage includes validation, scoring, account security, class permissions, analytics and PNG generation, seed counts/idempotence, API status/JSON, mocked external API, baseline comparison, and all six pipeline stages (positive, negative, boundary and polymorphism). The final integrated Windows run passed 122 tests in 206.281 seconds; all six simulated pipeline stages completed without errors. All member test contributions are merged. The integrated test run recorded zero failures and zero errors.
 
 [Saved test output](docs/test-results.txt) · [Comparison report](docs/comparison-results.json).
 
@@ -200,7 +212,7 @@ Coverage includes validation, scoring, account security, class permissions, anal
 - Configuration: [render.yaml](render.yaml).
 - Runtime: Python 3.14.10, Singapore region.
 - Build: `pip install -r requirements.txt`.
-- Startup: `python -m scripts.seed`, random session secret generation, and Gunicorn serving `app:app`.
+- Startup: `python -m scripts.seed`, `python -m scripts.seed_monthly`, random session secret generation, and Gunicorn serving `app:app`.
 - Secure HTTPS cookies are enabled through `COOKIE_SECURE=1`.
 - Matplotlib uses the Agg backend.
 - The unreviewed AI baseline is not deployed as a working application.
@@ -240,7 +252,7 @@ Original preserved baseline: `ai-slop/app.py`; compare with `/compare`. Run `pyt
 | Accessibility | Typing input label and live message exist; limited layout. | Semantic labels, keyboard focus, accessible theme/password controls; formal accessibility audit pending. |
 | Responsiveness | Fixed padding and flex stats; phone clipping observed in original evidence. | Responsive CSS and wrapping grids; Before and after evidence is linked below. |
 | Performance | Small, stateless scoring function. | SQLite indexes, bounded analytics and dictionary cache; no measured speed comparison. |
-| Tests | No original test suite; 3/9 shared scoring contracts pass. | 9/9 shared scoring contracts pass; 103 integrated unit tests passed on Windows. |
+| Tests | No original test suite; 3/9 shared scoring contracts pass. | 9/9 shared scoring contracts pass; 122 integrated unit tests passed on Windows. |
 | Documentation | Single starter and minimal run instructions. | README, pipeline diagram, architecture and reproducible comparison; structured project documentation. |
 
 

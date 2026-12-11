@@ -4,6 +4,7 @@ import re
 import time
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
 from threading import Lock
 from collections import OrderedDict
 
@@ -12,31 +13,40 @@ class DictionaryError(ValueError):
         super().__init__(message)
         self.status = status
 
-def _first_definition(nodes, depth=0):
-    """Walk the provider's entry → meaning → definition tree, in order.
-
-    Recursion follows one nested list per level, with a fixed maximum depth of
-    two recursive calls. Invalid or empty branches cannot hide a later sense.
-    Return the first valid path, retaining entry and part-of-speech metadata.
-    """
+def _definition_paths(nodes, depth=0):
+    """Yield every valid entry → meaning → definition path (depth at most two)."""
     if not isinstance(nodes, list):
-        return None
-    found = None
+        return
     for node in nodes:
         if not isinstance(node, dict):
             continue
         if depth == 2:
             definition = node.get('definition')
             if isinstance(definition, str) and definition.strip():
-                found = (node,)
-                break
+                yield (node,)
         else:
             key = ('meanings', 'definitions')[depth]
-            child = _first_definition(node.get(key), depth + 1)
-            if child is not None:
-                found = (node, *child)
-                break
-    return found
+            for child in _definition_paths(node.get(key), depth + 1):
+                yield (node, *child)
+
+
+def _first_definition(nodes, depth=0):
+    """Compatibility helper: the first valid path, or None."""
+    return next(_definition_paths(nodes, depth), None)
+
+
+def _collect_definitions(paths):
+    """Keep distinct provider senses and their part of speech, in provider order."""
+    definitions, seen = [], set()
+    for entry, meaning, sense in paths:
+        text = sense['definition'].strip()
+        part = str(meaning.get('partOfSpeech') or '')
+        key = (part.casefold(), text.casefold())
+        if key in seen:
+            continue
+        seen.add(key)
+        definitions.append({'definition': text, 'part_of_speech': part})
+    return definitions
 
 
 class DictionaryService:
@@ -61,13 +71,28 @@ class DictionaryService:
                 if len(raw)>1_000_000:
                     raise ValueError('Response too large')
                 data = json.loads(raw)
-            match = _first_definition(data)
-            if match is None:
+            paths = list(_definition_paths(data))
+            if not paths:
                 raise ValueError('Invalid definition')
-            entry, meaning, sense = match
+            entry, meaning, sense = paths[0]
+            definitions = _collect_definitions(paths)
             definition = sense['definition']
-            result = {'word':word,'definition':definition,'part_of_speech':str(meaning.get('partOfSpeech','')),
-                      'source':'https://dictionaryapi.dev/','source_urls':[u for u in entry.get('sourceUrls',[]) if isinstance(u,str) and u.startswith('https://')][:5],
+            phonetics = entry.get('phonetics', [])
+            phonetics = phonetics if isinstance(phonetics, list) else []
+            phonetic = entry.get('phonetic') or next((p.get('text') for p in phonetics if isinstance(p,dict) and isinstance(p.get('text'),str) and p['text']), '')
+            audio_url = ''
+            for p in phonetics:
+                audio = p.get('audio') if isinstance(p,dict) else None
+                if not isinstance(audio,str): continue
+                if audio.startswith('//'): audio='https:'+audio
+                try:
+                    parts=urlsplit(audio)
+                    if parts.scheme=='https' and parts.hostname and not parts.username and not parts.password:
+                        audio_url=audio; break
+                except ValueError:
+                    continue
+            result = {'phonetic':phonetic if isinstance(phonetic,str) else '', 'audio_url':audio_url,'word':word,'definition':definition,'definitions':definitions,'part_of_speech':str(meaning.get('partOfSpeech','')),
+                      'source':'https://dictionaryapi.dev/','source_urls':list(dict.fromkeys(u for e, _, _ in paths for u in (e.get('sourceUrls') or []) if isinstance(u,str) and u.startswith('https://')))[:5],
                       'license':str(entry.get('license',{}).get('name','See source for license'))}
         except HTTPError as exc:
             if exc.code == 404:

@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Monthly class report · TypeMaster{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/classes.css') }}">
+<section class="class-workspace printable-report">
+<p class="eyebrow">INSTRUCTOR / CLASS REPORT</p><h1>Monthly class performance</h1>
+<p>Class #{{ class_id }} · {{ report.month }} (UTC) · {{ level|capitalize }} · {{ duration }} seconds</p>
+<p class="muted">Current class membership; comparable timed tests only. Class averages weight each active student equally. Previous month: {{ report.previous_month }}.</p>
+<div class="report-actions"><button type="button" class="button" id="print-monthly-report">Print report</button> <a href="{{ url_for('classrooms.page') }}">Back to classes</a></div>
+<div class="monthly-metrics">{% set s=report.summary %}{% for label,value in [('Active students',s.active_students),('Average WPM',s.average_wpm),('Average accuracy (%)',s.average_accuracy),('Improved',s.improved),('Declined',s.declined)] %}<div><span>{{ label }}</span><strong>{{ value if value is not none else '—' }}</strong></div>{% endfor %}</div>
+<div class="table-scroll"><table class="class-table"><thead><tr>{% for heading in ['Rank','Student','Tests','Avg. WPM','Accuracy (%)','Prior WPM','Change','Trend'] %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead><tbody>{% for row in report.students %}<tr>{% for value in [row.rank,row.name,row.tests,row.wpm,row.accuracy,row.previous_wpm,row.change_wpm,row.trend] %}<td>{{ value if value is not none else '—' }}</td>{% endfor %}</tr>{% else %}<tr><td colspan="8">No enrolled students.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+<script defer src="{{ url_for('static',filename='js/monthly_report.js') }}"></script>
+{% endblock %}

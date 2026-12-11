@@ -13,6 +13,8 @@ test_csrf (test_auth_routes.TestAuthRoutes.test_csrf) ... ok
 test_password_mismatch (test_auth_routes.TestAuthRoutes.test_password_mismatch) ... ok
 test_signup_login_logout (test_auth_routes.TestAuthRoutes.test_signup_login_logout) ... ok
 test_class_flow (test_classroom_routes.TestClassroomRoutes.test_class_flow) ... ok
+test_monthly_csv_owner_only (test_classroom_routes.TestClassroomRoutes.test_monthly_csv_owner_only) ... ok
+test_monthly_endpoint (test_classroom_routes.TestClassroomRoutes.test_monthly_endpoint) ... ok
 test_unauthenticated (test_classroom_routes.TestClassroomRoutes.test_unauthenticated) ... ok
 test_validation_and_csrf (test_classroom_routes.TestClassroomRoutes.test_validation_and_csrf) ... ok
 test_create_and_list (test_classrooms.TestClassrooms.test_create_and_list) ... ok
@@ -29,6 +31,8 @@ test_student_summary_and_privacy (test_dashboard.TestDashboard.test_student_summ
 test_role_pages_and_empty_state (test_dashboard_routes.TestDashboardRoutes.test_role_pages_and_empty_state) ... ok
 test_bad_response (test_dictionary.TestDictionary.test_bad_response) ... ok
 test_invalid (test_dictionary.TestDictionary.test_invalid) ... ok
+test_multiple_meanings_include_modern_computer_sense (test_dictionary.TestDictionary.test_multiple_meanings_include_modern_computer_sense) ... ok
+test_multiple_parts_of_speech_and_sources (test_dictionary.TestDictionary.test_multiple_parts_of_speech_and_sources) ... ok
 test_nested_definition_fallback (test_dictionary.TestDictionary.test_nested_definition_fallback) ... ok
 test_nested_definition_missing (test_dictionary.TestDictionary.test_nested_definition_missing) ... ok
 test_network_failure (test_dictionary.TestDictionary.test_network_failure) ... ok
@@ -37,6 +41,11 @@ test_rate_limit (test_dictionary.TestDictionary.test_rate_limit) ... ok
 test_success_cache_expiry (test_dictionary.TestDictionary.test_success_cache_expiry) ... ok
 test_missing_and_matching_image_evidence (test_evidence_routes.TestEvidenceRoutes.test_missing_and_matching_image_evidence) ... ok
 test_public_pages_and_no_baseline_execution (test_evidence_routes.TestEvidenceRoutes.test_public_pages_and_no_baseline_execution) ... ok
+test_accuracy_and_speed_guidance (test_learning_enhancements.TestLearningEnhancements.test_accuracy_and_speed_guidance) ... ok
+test_csv_empty_class (test_learning_enhancements.TestLearningEnhancements.test_csv_empty_class) ... ok
+test_csv_safety_and_missing_values (test_learning_enhancements.TestLearningEnhancements.test_csv_safety_and_missing_values) ... ok
+test_empty_report (test_learning_enhancements.TestLearningEnhancements.test_empty_report) ... ok
+test_heatmap_combines_case_and_space (test_learning_enhancements.TestLearningEnhancements.test_heatmap_combines_case_and_space) ... ok
 test_acquire_boundary (test_pipeline.TestPipeline.test_acquire_boundary) ... ok
 test_acquire_negative (test_pipeline.TestPipeline.test_acquire_negative) ... ok
 test_acquire_positive (test_pipeline.TestPipeline.test_acquire_positive) ... ok
@@ -59,6 +68,7 @@ test_validate_boundary (test_pipeline.TestPipeline.test_validate_boundary) ... o
 test_validate_negative (test_pipeline.TestPipeline.test_validate_negative) ... ok
 test_validate_positive (test_pipeline.TestPipeline.test_validate_positive) ... ok
 test_dictionary_endpoint (test_pipeline_routes.TestPipelineRoutes.test_dictionary_endpoint) ... ok
+test_manual_simulation_endpoint (test_pipeline_routes.TestPipelineRoutes.test_manual_simulation_endpoint) ... ok
 test_pipeline_page_and_log (test_pipeline_routes.TestPipelineRoutes.test_pipeline_page_and_log) ... ok
 test_private_endpoints (test_pipeline_routes.TestPipelineRoutes.test_private_endpoints) ... ok
 test_change_password_and_hash (test_profile.TestProfile.test_change_password_and_hash) ... ok
@@ -75,7 +85,16 @@ test_simplified_profile_and_theme_control (test_profile_routes.TestProfileRoutes
 test_validation (test_profile_routes.TestProfileRoutes.test_validation) ... ok
 test_access (test_progress_routes.TestProgressRoutes.test_access) ... ok
 test_api_filters_and_isolation (test_progress_routes.TestProgressRoutes.test_api_filters_and_isolation) ... ok
+test_coaching_page_and_privacy (test_progress_routes.TestProgressRoutes.test_coaching_page_and_privacy) ... ok
 test_page_and_chart (test_progress_routes.TestProgressRoutes.test_page_and_chart) ... ok
+test_dictionary_pronunciation (test_revisions.TestRevisions.test_dictionary_pronunciation) ... ok
+test_dictionary_without_audio (test_revisions.TestRevisions.test_dictionary_without_audio) ... ok
+test_isolated_pipeline (test_revisions.TestRevisions.test_isolated_pipeline) ... ok
+test_monthly_permissions (test_revisions.TestRevisions.test_monthly_permissions) ... ok
+test_monthly_rank_and_trend (test_revisions.TestRevisions.test_monthly_rank_and_trend) ... ok
+test_monthly_seed_idempotent (test_revisions.TestRevisions.test_monthly_seed_idempotent) ... ok
+test_monthly_validation_and_year_boundary (test_revisions.TestRevisions.test_monthly_validation_and_year_boundary) ... ok
+test_six_month_history_and_scope (test_revisions.TestRevisions.test_six_month_history_and_scope) ... ok
 test_collision_rolls_back (test_seed.TestSeed.test_collision_rolls_back) ... ok
 test_counts_and_passages (test_seed.TestSeed.test_counts_and_passages) ... ok
 test_credentials_scores_and_class_scope (test_seed.TestSeed.test_credentials_scores_and_class_scope) ... ok
@@ -103,6 +122,6 @@ test_save_and_history (test_typing_store.TestTypingStore.test_save_and_history) 
 test_wrong_owner (test_typing_store.TestTypingStore.test_wrong_owner) ... ok
 
 ----------------------------------------------------------------------
-Ran 103 tests in 189.023s
+Ran 122 tests in 206.281s
 
 OK
